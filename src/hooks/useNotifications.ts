@@ -49,7 +49,7 @@ export const useNotifications = () => {
     }
   }, []);
 
-  const markAsRead = useCallback(async (id: number) => {
+ const markAsRead = useCallback(async (id: number) => {
     try {
       const response = await notificationsApi.markAsRead(id);
       if (response.success) {
@@ -57,6 +57,7 @@ export const useNotifications = () => {
           prev.map(n => n.id === id ? { ...n, isRead: true } : n)
         );
         setUnreadCount(prev => Math.max(0, prev - 1));
+        window.dispatchEvent(new CustomEvent('notifications:updated'));
       }
     } catch (error: any) {
       showToast(error.message || 'Failed to mark as read', 'error');
@@ -71,6 +72,7 @@ export const useNotifications = () => {
           prev.map(n => ({ ...n, isRead: true }))
         );
         setUnreadCount(0);
+        window.dispatchEvent(new CustomEvent('notifications:updated', { detail: { unreadCount: 0 } }));
         showToast('All notifications marked as read', 'success');
       }
     } catch (error: any) {
@@ -84,13 +86,30 @@ export const useNotifications = () => {
     }
   }, [loadNotifications, pagination]);
 
+ 
   useEffect(() => {
     loadNotifications(1, 5);
     loadUnreadCount();
 
+    const handleNotificationsUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<{ unreadCount?: number }>;
+      if (customEvent.detail?.unreadCount === 0) {
+        setUnreadCount(0);
+        setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+      } else {
+        loadUnreadCount();
+      }
+    };
+
+    window.addEventListener('notifications:updated', handleNotificationsUpdated);
     const interval = setInterval(loadUnreadCount, 30000);
-    return () => clearInterval(interval);
-  }, []);
+
+    return () => {
+      window.removeEventListener('notifications:updated', handleNotificationsUpdated);
+      clearInterval(interval);
+    };
+  }, [loadNotifications, loadUnreadCount]);
+  
 
   return {
     notifications,
