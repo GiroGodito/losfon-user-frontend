@@ -5,6 +5,9 @@ import { userAuthApi } from '../../api/auth';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../hooks/useToast';
+import { Modal } from '../common/Modal';
+import { useNavigate } from 'react-router-dom';
+
 import { 
   EnvelopeIcon, 
   PhoneIcon, 
@@ -23,6 +26,11 @@ interface ProfileCardProps {
 export const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
   const { logout } = useAuth();
   const { showToast } = useToast();
+  const navigate = useNavigate();
+
+  // Logout confirmation state
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   
   // Password change state
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -34,12 +42,17 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogout = async () => {
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
     try {
       await logout();
+      setShowLogoutModal(false);
       showToast('Logged out successfully', 'success');
+      navigate('/login');
     } catch (error: any) {
       showToast(error.message || 'Logout failed', 'error');
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -164,9 +177,9 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
                 <KeyIcon className="w-4 h-4" />
                 Change Password
               </Button>
-              <Button 
+             <Button 
                 variant="glass-red" 
-                onClick={handleLogout}
+                onClick={() => setShowLogoutModal(true)}
                 className="flex items-center gap-2"
               >
                 <ArrowRightOnRectangleIcon className="w-4 h-4" />
@@ -334,6 +347,40 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
           </div>
         </div>
       )}
+
+      {/* Logout Confirmation Modal */}
+      <Modal
+        isOpen={showLogoutModal}
+        onClose={() => !isLoggingOut && setShowLogoutModal(false)}
+        title="Confirm Logout"
+        size="sm"
+        closeOnOverlayClick={!isLoggingOut}
+        className="!bg-gray-900 border border-gray-800 [&_h3]:text-white [&>div:first-child]:border-gray-800"
+      >
+        <p className="text-gray-300 text-sm mb-6">
+          Are you sure you want to log out?
+        </p>
+        <div className="flex gap-3">
+          <Button
+            type="button"
+            variant="glass-grey"
+            onClick={() => setShowLogoutModal(false)}
+            disabled={isLoggingOut}
+            className="flex-1"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="glass-red"
+            onClick={handleConfirmLogout}
+            isLoading={isLoggingOut}
+            className="flex-1"
+          >
+            Confirm Logout
+          </Button>
+        </div>
+      </Modal>
     </>
   );
 };
