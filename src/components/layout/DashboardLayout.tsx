@@ -139,13 +139,14 @@ export const DashboardLayout: React.FC = () => {
         <p className="text-gray-300 text-sm mb-6">
           Are you sure you want to log out?
         </p>
-        <div className="flex gap-3">
+        
+        <div className="grid grid-cols-2 gap-4 mt-2">
           <Button
             type="button"
             variant="glass-grey"
             onClick={() => setShowLogoutModal(false)}
             disabled={isLoggingOut}
-            className="flex-1"
+            className="w-full justify-center"
           >
             Cancel
           </Button>
@@ -154,11 +155,12 @@ export const DashboardLayout: React.FC = () => {
             variant="glass-red"
             onClick={handleConfirmLogout}
             isLoading={isLoggingOut}
-            className="flex-1"
+            className="w-full justify-center"
           >
             Confirm Logout
           </Button>
         </div>
+
       </Modal>
     </div>
   );
