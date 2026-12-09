@@ -2,19 +2,16 @@
 import { useNavigate } from 'react-router-dom';
 import { ReportLostItemForm } from '../components/lost-items/ReportLostItemForm';
 import { useLostItems } from '../hooks/useLostItems';
-import { useToast } from '../hooks/useToast';
 import { RateLimitBanner } from '../components/common/RateLimitBanner';
 import { PlusCircleIcon } from '@heroicons/react/24/outline';
 
 export const ReportLostItemPage = () => {
   const { reportLostItem, isRateLimited, countdown } = useLostItems();
   const navigate = useNavigate();
-  const { showToast } = useToast();
 
   const handleSubmit = async (data: { itemDescription: string; filePath?: string | null }) => {
     try {
       await reportLostItem(data);
-      showToast('Item reported successfully! 🎉', 'success');
       navigate('/my-lost-items');
     } catch (error: any) {
       // Error handled in hook
