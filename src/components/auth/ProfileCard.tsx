@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import { Modal } from '../common/Modal';
 import { useNavigate } from 'react-router-dom';
+import { formatDate } from '../../lib/date';
 
 import { 
   EnvelopeIcon, 
@@ -162,7 +163,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
                 </div>
                 <div className="flex items-center gap-2 text-gray-400 justify-center md:justify-start">
                   <CalendarIcon className="w-4 h-4 text-green-400" />
-                  <span>Member since {new Date(user.createdAt).toLocaleDateString()}</span>
+                  <span>Member since {formatDate(user.createdAt)}</span>
                 </div>
               </div>
             </div>
