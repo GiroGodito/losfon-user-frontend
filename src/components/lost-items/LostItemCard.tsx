@@ -103,7 +103,7 @@ export const LostItemCard: React.FC<LostItemCardProps> = ({
 
           {item.location && (
             <div className="flex items-center justify-center gap-1.5 text-sm text-gray-400">
-              <MapPinIcon className="w-4 h-4 text-green-400 flex-shrink-0" />
+              <MapPinIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
               <span className="text-xs truncate max-w-[220px]">{item.location}</span>
             </div>
           )}
