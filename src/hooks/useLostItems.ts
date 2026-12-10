@@ -62,7 +62,8 @@ export const useLostItems = (initialParams: LostItemsQueryParams = {}) => {
     }
   }, [params]);
 
-  const reportLostItem = useCallback(async (data: { itemDescription: string; filePath?: string | null }) => {
+  //newly added location: string as of December 10, 2026
+  const reportLostItem = useCallback(async (data: { itemDescription: string; location: string; filePath?: string | null }) => {
     try {
       // ✅ Check rate limit before making request
       if (isRateLimited) {

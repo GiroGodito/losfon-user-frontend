@@ -9,7 +9,8 @@ export const ReportLostItemPage = () => {
   const { reportLostItem, isRateLimited, countdown } = useLostItems();
   const navigate = useNavigate();
 
-  const handleSubmit = async (data: { itemDescription: string; filePath?: string | null }) => {
+  //newly added location: string; as of December 10, 2026
+  const handleSubmit = async (data: { itemDescription: string; location: string; filePath?: string | null }) => {
     try {
       await reportLostItem(data);
       navigate('/my-lost-items');
