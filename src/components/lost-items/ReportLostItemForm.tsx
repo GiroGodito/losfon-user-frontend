@@ -4,10 +4,10 @@ import { Button } from '../common/Button';
 import { ImageUpload } from '../common/ImageUpload';
 import { useToast } from '../../hooks/useToast';
 import { uploadApi } from '../../api/upload';
-import { InformationCircleIcon } from '@heroicons/react/24/outline';
+import { InformationCircleIcon, MapPinIcon} from '@heroicons/react/24/outline'; //newly added MapPinIcon as of December 10, 2026
 
 interface ReportLostItemFormProps {
-  onSubmit: (data: { itemDescription: string; filePath?: string | null }) => Promise<void>;
+  onSubmit: (data: { itemDescription: string; location: string; filePath?: string | null }) => Promise<void>; //newly added location: string; as of December 10, 2026
   isLoading?: boolean;
   isRateLimited?: boolean;
   rateLimitCountdown?: number;
@@ -20,6 +20,7 @@ export const ReportLostItemForm: React.FC<ReportLostItemFormProps> = ({
   rateLimitCountdown = 0,
 }) => {
   const [description, setDescription] = useState('');
+  const [location, setLocation] = useState(''); //newly added as of December 10, 2026
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -50,8 +51,14 @@ export const ReportLostItemForm: React.FC<ReportLostItemFormProps> = ({
       showToast('Please describe the item', 'error');
       return;
     }
-    await onSubmit({ itemDescription: description, filePath: imageUrl });
+    if(!location.trim()) //newly added as of December 10, 2026
+    {
+      showToast('Please provide last known location', 'error');
+      return;
+    }
+    await onSubmit({ itemDescription: description, location: location, filePath: imageUrl });
     setDescription('');
+    setLocation('');
     setImageUrl(null);
     setImageFile(null);
   };
@@ -62,10 +69,12 @@ export const ReportLostItemForm: React.FC<ReportLostItemFormProps> = ({
     return 'Report Lost Item';
   };
 
-  const isDisabled = !description.trim() || isRateLimited || isUploading || isLoading;
+  //newly added !location.trim() as of December 10, 2026
+  const isDisabled = !location.trim() || !description.trim() || isRateLimited || isUploading || isLoading;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      
       <div>
         <label className="block text-sm font-medium text-gray-300 mb-2">
           Item Description <span className="text-red-400">*</span>
@@ -82,6 +91,30 @@ export const ReportLostItemForm: React.FC<ReportLostItemFormProps> = ({
         <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
           <InformationCircleIcon className="w-3 h-3" />
           Be as detailed as possible to help identify your item
+        </p>
+      </div>
+
+      {/**newly added as of December 10, 2026 */}
+      <div>
+        <label className="block text-sm font-medium text-gray-300 mb-2">
+          Last Known Location <span className="text-red-400">*</span>
+        </label>
+        <div className="relative">
+          <MapPinIcon className="w-5 h-5 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            maxLength={200}
+            className="w-full pl-11 pr-4 py-3 bg-gray-800/50 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+            placeholder="Where did you last see it? (e.g., Main Library 2nd Floor, Canteen)"
+            required
+            disabled={isRateLimited}
+          />
+        </div>
+        <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+          <InformationCircleIcon className="w-3 h-3" />
+          Specify the building, room, or nearest landmark
         </p>
       </div>
 

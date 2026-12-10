@@ -12,7 +12,8 @@ import {
   ArrowLeftIcon,
   CheckCircleIcon,
   UserCircleIcon,
-} from '@heroicons/react/24/outline';
+  MapPinIcon
+} from '@heroicons/react/24/outline'; //newly added MapPinIcon as of December 10, 2026
 
 interface LostItemDetailsProps {
   item: LostItem;
@@ -201,6 +202,18 @@ export const LostItemDetails: React.FC<LostItemDetailsProps> = ({
         <h3 className="text-xl font-bold text-white mb-4 text-center">
           {item.itemDescription}
         </h3>
+
+        {item.location && (
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/30 border border-gray-700/50 mb-3">
+            <div className="w-9 h-9 rounded-lg bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-400 flex-shrink-0">
+              <MapPinIcon className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">Last Known Location</p>
+              <p className="text-sm text-white font-medium break-words">{item.location}</p>
+            </div>
+          </div>
+        )}
 
         {/* 2x2 Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
