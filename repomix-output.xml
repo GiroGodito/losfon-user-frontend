@@ -297,106 +297,6 @@ export const claimedItemsApi = {
 };
 </file>
 
-<file path="src/api/lost-items.ts">
-// src/api/lost-items.ts
-import { api } from './client';
-
-export interface LostItem {
-  id: number;
-  itemDescription: string;
-  dateReported: string;
-  reportedBy: string;
-  contactNumber: string;
-  isDone: boolean;
-  isExpired: boolean;
-  dateTransferred: string | null;
-  isSeen: boolean;
-  filePath: string | null;
-  createdAt: string;
-  updatedAt: string;
-  userId?: number;
-}
-
-export interface CreateLostItemRequest {
-  itemDescription: string;
-  reportedBy?: string;
-  contactNumber?: string;
-  filePath?: string | null;
-  userId?: number | null;
-}
-
-export interface LostItemsQueryParams {
-  page?: number;
-  pageSize?: number;
-  searchTerm?: string;
-  sortBy?: string;
-  sortDirection?: 'ASC' | 'DESC';
-}
-
-// ✅ NEW: Match the backend response shape
-export interface LostItemsResponse {
-  success: boolean;
-  data: {
-    items: LostItem[];
-    page: number;
-    pageSize: number;
-    totalCount: number;
-    totalPages: number;
-    hasPreviousPage: boolean;
-    hasNextPage: boolean;
-    dateFrom: string | null;
-    dateTo: string | null;
-    searchTerm: string | null;
-    sortBy: string;
-    sortDirection: string;
-  };
-}
-
-// Keep this for other endpoints if needed
-export interface PaginatedResponse<T> {
-  success: boolean;
-  data: T[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    totalCount: number;
-    totalPages: number;
-    hasPreviousPage: boolean;
-    hasNextPage: boolean;
-  };
-}
-
-export const lostItemsApi = {
-  // ✅ Use the correct response type
-  getMyLostItems: (params: LostItemsQueryParams = {}): Promise<LostItemsResponse> => {
-    const queryParams = new URLSearchParams();
-    if (params.page) queryParams.append('page', String(params.page));
-    if (params.pageSize) queryParams.append('pageSize', String(params.pageSize));
-    if (params.searchTerm) queryParams.append('searchTerm', params.searchTerm);
-    if (params.sortBy) queryParams.append('sortBy', params.sortBy);
-    if (params.sortDirection) queryParams.append('sortDirection', params.sortDirection);
-    return api.get<LostItemsResponse>(`/user/UserLostItems?${queryParams.toString()}`);
-  },
-
-  reportLostItem: (data: CreateLostItemRequest): Promise<{ success: boolean; id: number; message: string }> =>
-    api.post<{ success: boolean; id: number; message: string }>('/user/UserLostItems', data),
-
-  getLostItemDetails: (id: number): Promise<{ success: boolean; data: LostItem }> =>
-    api.get<{ success: boolean; data: LostItem }>(`/user/UserLostItems/${id}`),
-
-  cancelReport: (id: number): Promise<{ success: boolean; message: string }> =>
-    api.delete<{ success: boolean; message: string }>(`/user/UserLostItems/${id}`),
-
-  // Add to lostItemsApi object
-  getMyLostItemsCount: (): Promise<number> => {
-    // Fetch first page with pageSize=1 just to get the totalCount
-    return lostItemsApi.getMyLostItems({ page: 1, pageSize: 1 })
-      .then(response => response.data.totalCount || 0)
-      .catch(() => 0);
-  },
-};
-</file>
-
 <file path="src/api/notifications.ts">
 // src/api/notifications.ts
 import { api } from './client';
@@ -624,350 +524,6 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
 };
 
 export default PrivacyModal;
-</file>
-
-<file path="src/components/auth/ProfileCard.tsx">
-// src/components/auth/ProfileCard.tsx
-import React, { useState } from 'react';
-import type { UserResponse } from '../../api/auth';
-import { userAuthApi } from '../../api/auth';
-import { Button } from '../common/Button';
-import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../hooks/useToast';
-import { 
-  EnvelopeIcon, 
-  PhoneIcon, 
-  CalendarIcon, 
-  ArrowRightOnRectangleIcon,
-  KeyIcon,
-  XMarkIcon,
-  EyeIcon,
-  EyeSlashIcon
-} from '@heroicons/react/24/outline';
-
-interface ProfileCardProps {
-  user: UserResponse;
-}
-
-export const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
-  const { logout } = useAuth();
-  const { showToast } = useToast();
-  
-  // Password change state
-  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      showToast('Logged out successfully', 'success');
-    } catch (error: any) {
-      showToast(error.message || 'Logout failed', 'error');
-    }
-  };
-
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Validation
-    if (!currentPassword.trim()) {
-      showToast('Please enter your current password', 'error');
-      return;
-    }
-    
-    if (newPassword.length < 8) {
-      showToast('New password must be at least 8 characters long', 'error');
-      return;
-    }
-    
-    if (!/[A-Z]/.test(newPassword)) {
-      showToast('New password must contain at least one uppercase letter', 'error');
-      return;
-    }
-    
-    if (!/[a-z]/.test(newPassword)) {
-      showToast('New password must contain at least one lowercase letter', 'error');
-      return;
-    }
-    
-    if (!/[0-9]/.test(newPassword)) {
-      showToast('New password must contain at least one number', 'error');
-      return;
-    }
-    
-    if (!/[!@#$%^&*(),.?":{}|<>]/.test(newPassword)) {
-      showToast('New password must contain at least one special character', 'error');
-      return;
-    }
-    
-    if (newPassword !== confirmNewPassword) {
-      showToast('Passwords do not match', 'error');
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const response = await userAuthApi.changePassword({
-        currentPassword,
-        newPassword,
-        confirmNewPassword,
-      });
-      
-      if (response.success) {
-        showToast('Password changed successfully! 🔒', 'success');
-        // Reset form
-        setCurrentPassword('');
-        setNewPassword('');
-        setConfirmNewPassword('');
-        setIsPasswordModalOpen(false);
-      } else {
-        showToast(response.message || 'Failed to change password', 'error');
-      }
-    } catch (error: any) {
-      console.error('❌ Password change error:', error);
-      
-      let errorMessage = 'Failed to change password';
-      if (error?.message) {
-        errorMessage = error.message;
-      }
-      // Check for specific error
-      if (errorMessage.toLowerCase().includes('current password')) {
-        errorMessage = 'Current password is incorrect. Please try again.';
-      } else if (errorMessage.toLowerCase().includes('same')) {
-        errorMessage = 'New password must be different from current password.';
-      }
-      
-      showToast(errorMessage, 'error');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  return (
-    <>
-      <div className="bg-gray-900/50 backdrop-blur-sm rounded-xl border border-gray-800 overflow-hidden">
-        <div className="p-6 md:p-8">
-          <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
-            {/* Avatar */}
-            <div className="relative">
-              <div className="w-24 h-24 bg-gradient-to-br from-green-500/20 to-blue-500/20 rounded-full flex items-center justify-center border-2 border-green-500/30">
-                <span className="text-3xl font-bold text-green-400">
-                  {user.fullName.charAt(0).toUpperCase()}
-                </span>
-              </div>
-              <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 rounded-full border-2 border-gray-900"></div>
-            </div>
-
-            {/* User Info */}
-            <div className="flex-1 text-center md:text-left">
-              <h2 className="text-xl font-semibold text-white">{user.fullName}</h2>
-              <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mt-3 text-sm">
-                <div className="flex items-center gap-2 text-gray-400 justify-center md:justify-start">
-                  <EnvelopeIcon className="w-4 h-4 text-green-400" />
-                  <span>{user.email}</span>
-                </div>
-                <div className="flex items-center gap-2 text-gray-400 justify-center md:justify-start">
-                  <PhoneIcon className="w-4 h-4 text-green-400" />
-                  <span>{user.contactNumber}</span>
-                </div>
-                <div className="flex items-center gap-2 text-gray-400 justify-center md:justify-start">
-                  <CalendarIcon className="w-4 h-4 text-green-400" />
-                  <span>Member since {new Date(user.createdAt).toLocaleDateString()}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-2 flex-shrink-0">
-              <Button 
-                variant="glass-yellow" 
-                onClick={() => setIsPasswordModalOpen(true)}
-                className="flex items-center gap-2"
-              >
-                <KeyIcon className="w-4 h-4" />
-                Change Password
-              </Button>
-              <Button 
-                variant="glass-red" 
-                onClick={handleLogout}
-                className="flex items-center gap-2"
-              >
-                <ArrowRightOnRectangleIcon className="w-4 h-4" />
-                Logout
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ✅ Password Change Modal */}
-      {isPasswordModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Overlay */}
-          <div 
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
-            onClick={() => setIsPasswordModalOpen(false)}
-          />
-          
-          {/* Modal */}
-          <div className="relative bg-gray-900 rounded-2xl border border-gray-800 shadow-2xl max-w-md w-full p-6 animate-in fade-in zoom-in duration-200">
-            {/* Header */}
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-yellow-500/10">
-                  <KeyIcon className="w-5 h-5 text-yellow-400" />
-                </div>
-                <h2 className="text-xl font-bold text-white">Change Password</h2>
-              </div>
-              <button
-                onClick={() => setIsPasswordModalOpen(false)}
-                className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-all"
-              >
-                <XMarkIcon className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleChangePassword} className="space-y-4">
-              {/* Current Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1.5">
-                  Current Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showCurrentPassword ? 'text' : 'password'}
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-gray-800/50 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
-                    placeholder="Enter current password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-yellow-400 transition-colors"
-                  >
-                    {showCurrentPassword ? (
-                      <EyeSlashIcon className="w-5 h-5" />
-                    ) : (
-                      <EyeIcon className="w-5 h-5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* New Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1.5">
-                  New Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showNewPassword ? 'text' : 'password'}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-gray-800/50 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
-                    placeholder="Enter new password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-yellow-400 transition-colors"
-                  >
-                    {showNewPassword ? (
-                      <EyeSlashIcon className="w-5 h-5" />
-                    ) : (
-                      <EyeIcon className="w-5 h-5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Confirm New Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1.5">
-                  Confirm New Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    value={confirmNewPassword}
-                    onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-gray-800/50 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
-                    placeholder="Confirm new password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-yellow-400 transition-colors"
-                  >
-                    {showConfirmPassword ? (
-                      <EyeSlashIcon className="w-5 h-5" />
-                    ) : (
-                      <EyeIcon className="w-5 h-5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Password Requirements */}
-              <div className="text-xs text-gray-500 space-y-1 bg-gray-800/30 rounded-lg p-3">
-                <p className="text-gray-400 font-medium mb-1">Password must contain:</p>
-                <ul className="list-disc list-inside pl-2 space-y-0.5">
-                  <li className={newPassword.length >= 8 ? 'text-green-400' : 'text-gray-500'}>
-                    At least 8 characters
-                  </li>
-                  <li className={/[A-Z]/.test(newPassword) ? 'text-green-400' : 'text-gray-500'}>
-                    One uppercase letter
-                  </li>
-                  <li className={/[a-z]/.test(newPassword) ? 'text-green-400' : 'text-gray-500'}>
-                    One lowercase letter
-                  </li>
-                  <li className={/[0-9]/.test(newPassword) ? 'text-green-400' : 'text-gray-500'}>
-                    One number
-                  </li>
-                  <li className={/[!@#$%^&*(),.?":{}|<>]/.test(newPassword) ? 'text-green-400' : 'text-gray-500'}>
-                    One special character
-                  </li>
-                </ul>
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-3 pt-2">
-                <Button
-                  type="button"
-                  variant="glass-grey"
-                  onClick={() => setIsPasswordModalOpen(false)}
-                  className="flex-1"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  variant="glass-yellow"
-                  isLoading={isLoading}
-                  className="flex-1"
-                >
-                  Update Password
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </>
-  );
-};
-
-export default ProfileCard;
 </file>
 
 <file path="src/components/auth/TermsModal.tsx">
@@ -2154,61 +1710,6 @@ export const ProtectedRoute = () => {
 };
 </file>
 
-<file path="src/components/common/RateLimitBanner.tsx">
-// src/components/common/RateLimitBanner.tsx
-import React from 'react';
-import { ExclamationTriangleIcon, XMarkIcon } from '@heroicons/react/24/outline';
-
-interface RateLimitBannerProps {
-  isRateLimited: boolean;
-  countdown: number;
-  resourceType?: string;
-  onDismiss?: () => void;
-  className?: string;
-}
-
-export const RateLimitBanner: React.FC<RateLimitBannerProps> = ({
-  isRateLimited,
-  countdown,
-  resourceType,
-  onDismiss,
-  className = '',
-}) => {
-  if (!isRateLimited) return null;
-
-  const resourceMessage = resourceType ? ` for ${resourceType}` : '';
-
-  return (
-    <div className={`bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 ${className}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <ExclamationTriangleIcon className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
-          <div className="text-left">
-            <p className="text-yellow-400 text-sm font-medium">
-              Too many requests{resourceMessage}
-            </p>
-            <p className="text-gray-400 text-xs mt-0.5">
-              Please wait <span className="font-bold text-white">{countdown}</span> seconds before trying again.
-            </p>
-          </div>
-        </div>
-        {onDismiss && (
-          <button
-            onClick={onDismiss}
-            className="text-gray-500 hover:text-gray-300 transition-colors flex-shrink-0 mt-0.5"
-            aria-label="Dismiss"
-          >
-            <XMarkIcon className="w-4 h-4" />
-          </button>
-        )}
-      </div>
-    </div>
-  );
-};
-
-export default RateLimitBanner;
-</file>
-
 <file path="src/components/common/Select.tsx">
 // src/components/common/Select.tsx
 import React, { forwardRef } from 'react';
@@ -2621,149 +2122,6 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
 export default PublicLayout;
 </file>
 
-<file path="src/components/lost-items/LostItemCard.tsx">
-// src/components/lost-items/LostItemCard.tsx
-import React from 'react';
-import type { LostItem } from '../../api/lost-items';
-import { Badge } from '../common/Badge';
-import { Button } from '../common/Button';
-import { useNavigate } from 'react-router-dom';
-import { CalendarIcon, UserIcon, PhoneIcon } from '@heroicons/react/24/outline';
-
-interface LostItemCardProps {
-  item: LostItem;
-  onCancel?: (id: number) => void;
-  showActions?: boolean;
-}
-
-export const LostItemCard: React.FC<LostItemCardProps> = ({
-  item,
-  onCancel,
-  showActions = true,
-}) => {
-  const navigate = useNavigate();
-
-  const getStatusBadge = () => {
-    if (item.isDone) return <Badge variant="success">Found ✓</Badge>;
-    if (item.isExpired) return <Badge variant="warning">Expired</Badge>;
-    return <Badge variant="info">Active</Badge>;
-  };
-
-  const statusColors = {
-    'Active': 'text-green-400 bg-green-500/10 border-green-500/20',
-    'Found ✓': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-    'Expired': 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
-  };
-
-  const statusColor = item.isDone ? 'Found ✓' : item.isExpired ? 'Expired' : 'Active';
-
-  // ✅ Check if description is long enough to need truncation
-  const isLongDescription = item.itemDescription.length > 60;
-
-  return (
-    <div className="bg-gray-900/40 backdrop-blur-sm rounded-xl border border-gray-800 overflow-hidden hover:border-gray-600 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl flex flex-col h-full">
-      {/* Image Section - Fixed height */}
-      <div className="relative w-full h-44 rounded-t-xl overflow-hidden bg-gray-800/50 flex-shrink-0">
-        {item.filePath ? (
-          <img
-            src={item.filePath}
-            alt={item.itemDescription}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-gray-800/80 to-gray-900/80">
-            <svg
-              className="w-12 h-12 text-gray-600 mb-2"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-            <span className="text-sm font-medium text-gray-500 tracking-wider uppercase">No Image</span>
-          </div>
-        )}
-
-        {/* Status Badge - Top Right */}
-        <div className="absolute top-3 right-3">
-          <span className={`
-            inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border backdrop-blur-sm
-            ${statusColors[statusColor as keyof typeof statusColors] || 'text-gray-400 bg-gray-500/10 border-gray-500/20'}
-          `}>
-            {statusColor}
-          </span>
-        </div>
-      </div>
-
-      {/* Content Section - Flex column with flex-1 */}
-      <div className="p-4 flex flex-col flex-1">
-        {/* Title - With gradient fade for long text */}
-        <div className="relative mb-3">
-          <h3 className={`
-            text-center font-semibold text-white leading-snug break-words
-            ${isLongDescription ? 'line-clamp-3' : 'line-clamp-2'}
-          `}>
-            {item.itemDescription}
-          </h3>
-          
-          {/* ✅ GRADIENT FADE OVERLAY - appears when text is long */}
-          {isLongDescription && (
-            <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-gray-900/80 via-gray-900/40 to-transparent pointer-events-none" />
-          )}
-        </div>
-
-        {/* Details - Takes remaining space */}
-        <div className="space-y-2 flex-1">
-          <div className="flex items-center justify-center gap-2 text-sm text-gray-400">
-            <CalendarIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
-            <span className="text-xs">Reported: {new Date(item.dateReported).toLocaleDateString()}</span>
-          </div>
-
-          {item.userId && (
-            <div className="flex items-center justify-center text-sm text-gray-400">
-              <span className="text-xs bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/20">
-                User #{item.userId}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Actions - Fixed at bottom */}
-        {showActions && (
-          <div className="mt-4 pt-3 border-t border-gray-800/60 flex flex-wrap gap-2 flex-shrink-0">
-            <Button
-              variant="glass-grey"
-              size="sm"
-              onClick={() => navigate(`/lost-items/${item.id}`)}
-              className="flex-1 min-w-[70px] text-xs"
-            >
-              View Details
-            </Button>
-            {!item.isDone && !item.isExpired && onCancel && (
-              <Button
-                variant="glass-red"
-                size="sm"
-                onClick={() => onCancel(item.id)}
-                className="flex-1 min-w-[70px] text-xs"
-              >
-                Cancel Report
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-export default LostItemCard;
-</file>
-
 <file path="src/components/lost-items/LostItemFilters.tsx">
 // src/components/lost-items/LostItemFilters.tsx
 import React, { useState } from 'react';
@@ -2993,117 +2351,6 @@ export const LostItemList: React.FC<LostItemListProps> = ({
 };
 
 export default LostItemList;
-</file>
-
-<file path="src/components/lost-items/ReportLostItemForm.tsx">
-// src/components/lost-items/ReportLostItemForm.tsx
-import React, { useState } from 'react';
-import { Button } from '../common/Button';
-import { ImageUpload } from '../common/ImageUpload';
-import { useToast } from '../../hooks/useToast';
-import { uploadApi } from '../../api/upload';
-import { InformationCircleIcon } from '@heroicons/react/24/outline';
-
-interface ReportLostItemFormProps {
-  onSubmit: (data: { itemDescription: string; filePath?: string | null }) => Promise<void>;
-  isLoading?: boolean;
-  isRateLimited?: boolean;
-  rateLimitCountdown?: number;
-}
-
-export const ReportLostItemForm: React.FC<ReportLostItemFormProps> = ({
-  onSubmit,
-  isLoading = false,
-  isRateLimited = false,
-  rateLimitCountdown = 0,
-}) => {
-  const [description, setDescription] = useState('');
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const { showToast } = useToast();
-
-  const handleImageUpload = async (file: File) => {
-    setIsUploading(true);
-    try {
-      const response = await uploadApi.uploadImage(file);
-      if (response.success) {
-        setImageUrl(response.imageUrl);
-        showToast('Image uploaded successfully', 'success');
-      }
-    } catch (error: any) {
-      showToast(error.message || 'Upload failed', 'error');
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isRateLimited) {
-      showToast(`Please wait ${rateLimitCountdown} seconds before reporting again.`, 'error');
-      return;
-    }
-    if (!description.trim()) {
-      showToast('Please describe the item', 'error');
-      return;
-    }
-    await onSubmit({ itemDescription: description, filePath: imageUrl });
-    setDescription('');
-    setImageUrl(null);
-    setImageFile(null);
-  };
-
-  const getButtonText = () => {
-    if (isRateLimited) return `Wait ${rateLimitCountdown}s`;
-    if (isUploading) return 'Uploading Image...';
-    return 'Report Lost Item';
-  };
-
-  const isDisabled = !description.trim() || isRateLimited || isUploading || isLoading;
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div>
-        <label className="block text-sm font-medium text-gray-300 mb-2">
-          Item Description <span className="text-red-400">*</span>
-        </label>
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          className="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
-          rows={4}
-          placeholder="Describe the item you lost... (e.g., color, brand, size, distinguishing features)"
-          required
-          disabled={isRateLimited}
-        />
-        <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
-          <InformationCircleIcon className="w-3 h-3" />
-          Be as detailed as possible to help identify your item
-        </p>
-      </div>
-
-      <ImageUpload
-        onFileSelect={handleImageUpload}
-        isUploading={isUploading}
-        previewUrl={imageUrl}
-      />
-
-      <Button
-        type="submit"
-        variant="glass-green"
-        fullWidth
-        isLoading={isLoading || isUploading}
-        disabled={isDisabled}
-        className="py-3"
-      >
-        {getButtonText()}
-      </Button>
-    </form>
-  );
-};
-
-export default ReportLostItemForm;
 </file>
 
 <file path="src/components/notifications/NotificationBadge.tsx">
@@ -3379,315 +2626,6 @@ export const NotificationList: React.FC<NotificationListProps> = ({
 export default NotificationList;
 </file>
 
-<file path="src/context/AuthContext.tsx">
-// src/context/AuthContext.tsx
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import type { ReactNode } from 'react';
-import { userAuthApi } from '../api/auth';
-import type { UserResponse } from '../api/auth';
-import { useRateLimiter } from '../hooks/useRateLimiter';
-import { useToast } from '../hooks/useToast'; // ✅ ADD THIS
-
-interface AuthContextType {
-  user: UserResponse | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  error: string | null;
-  login: (email: string, password: string) => Promise<void>;
-  register: (data: RegisterData) => Promise<void>;
-  logout: () => Promise<void>;
-  loadProfile: () => Promise<void>;
-  clearError: () => void;
-  isRateLimited: boolean;
-  rateLimitCountdown: number;
-  resetRateLimit: () => void;
-}
-
-interface RegisterData {
-  email: string;
-  fullName: string;
-  contactNumber: string;
-  password: string;
-  confirmPassword: string;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<UserResponse | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const { handleRateLimit, isRateLimited, countdown, resetRateLimit } = useRateLimiter();
-  const { showToast } = useToast(); // ✅ ADD THIS
-
-  const loadProfile = useCallback(async () => {
-    console.log('🔄 Loading profile...');
-    setIsLoading(true);
-    setError(null);
-    try {
-      const userData = await userAuthApi.getProfile();
-      console.log('👤 Profile loaded:', userData);
-      setUser(userData);
-      setIsAuthenticated(true);
-    } catch (error) {
-      console.log('❌ No profile found, user not authenticated');
-      setUser(null);
-      setIsAuthenticated(false);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const login = useCallback(async (email: string, password: string) => {
-    console.log('🔐 Login attempt for:', email);
-    setIsLoading(true);
-    setError(null);
-    try {
-      // ✅ Check rate limit before making request
-      if (isRateLimited) {
-        const msg = `Too many login attempts. Please wait ${countdown} seconds.`;
-        setError(msg);
-        showToast(msg, 'error'); // ✅ SHOW TOAST
-        throw new Error(msg);
-      }
-
-      const response = await userAuthApi.login({ email, password });
-      console.log('📥 Login response received:', response);
-      
-      if (response && response.success === true) {
-        console.log('✅ Login successful for:', response.user?.email);
-        setUser(response.user);
-        setIsAuthenticated(true);
-        resetRateLimit();
-        showToast(`Welcome back, ${response.user?.fullName || 'User'}! 👋`, 'success');
-        return;
-      }
-      
-      let errorMsg = 'Invalid email or password';
-      if (response?.message) {
-        errorMsg = response.message;
-      }
-      
-      console.log('❌ Login failed:', errorMsg);
-      setError(errorMsg);
-      showToast(errorMsg, 'error'); // ✅ SHOW TOAST
-      throw new Error(errorMsg);
-      
-    } catch (error: any) {
-      console.error('❌ Login caught error:', error);
-      
-      // ✅ Handle rate limit error
-      const isRateLimit = handleRateLimit(error, 'login');
-      if (isRateLimit) {
-        const msg = `Too many login attempts. Please wait ${countdown} seconds.`;
-        setError(msg);
-        showToast(msg, 'error'); // ✅ SHOW TOAST
-        throw new Error(msg);
-      }
-      
-      let errorMsg = 'Invalid email or password';
-      
-      // ✅ Check for network error FIRST
-      if (error?.type === 'NetworkError' || error?.status === 0) {
-        errorMsg = '🔌 Cannot connect to server. Please check if backend is running.';
-        console.log('🌐 Network error detected:', errorMsg);
-      }
-      // ✅ Check for validation errors
-      else if (error?.status === 400 && error?.message?.includes('validation')) {
-        errorMsg = 'Invalid email or password. Please try again.';
-      }
-      // ✅ Check for unauthorized
-      else if (error?.type === 'Unauthorized' || error?.status === 401) {
-        errorMsg = 'Invalid email or password. Please try again.';
-      }
-      // ✅ Check for server error
-      else if (error?.status === 500) {
-        errorMsg = 'Server error. Please try again later.';
-      }
-      // ✅ Check for any message that contains validation related text
-      else if (error?.message && (
-        error.message.toLowerCase().includes('validation') ||
-        error.message.toLowerCase().includes('invalid') ||
-        error.message.toLowerCase().includes('credentials') ||
-        error.message.toLowerCase().includes('email') ||
-        error.message.toLowerCase().includes('password')
-      )) {
-        errorMsg = 'Invalid email or password. Please try again.';
-      }
-      else if (error?.message) {
-        errorMsg = error.message;
-      }
-      
-      console.log('📝 Final error message:', errorMsg);
-      setError(errorMsg);
-      showToast(errorMsg, 'error'); // ✅ SHOW TOAST
-      throw new Error(errorMsg);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [handleRateLimit, isRateLimited, countdown, resetRateLimit, showToast]);
-
-  const register = useCallback(async (data: RegisterData) => {
-    console.log('📝 Registration attempt for:', data.email);
-    setIsLoading(true);
-    setError(null);
-    try {
-      // ✅ Check rate limit before making request
-      if (isRateLimited) {
-        const msg = `Too many registration attempts. Please wait ${countdown} seconds.`;
-        setError(msg);
-        showToast(msg, 'error'); // ✅ SHOW TOAST
-        throw new Error(msg);
-      }
-
-      const response = await userAuthApi.register(data);
-      console.log('📥 Registration response received:', response);
-      
-      if (response && response.success === true) {
-        console.log('✅ Registration successful for:', response.user?.email);
-        setUser(response.user);
-        setIsAuthenticated(true);
-        resetRateLimit();
-        showToast(`Welcome, ${response.user?.fullName || 'User'}! 🎉`, 'success');
-        return;
-      }
-      
-      let errorMsg = 'Registration failed';
-      if (response?.message) {
-        errorMsg = response.message;
-      }
-      
-      console.log('❌ Registration failed:', errorMsg);
-      setError(errorMsg);
-      showToast(errorMsg, 'error'); // ✅ SHOW TOAST
-      throw new Error(errorMsg);
-      
-    } catch (error: any) {
-      console.error('❌ Registration caught error:', error);
-      
-      // ✅ Handle rate limit error
-      const isRateLimit = handleRateLimit(error, 'registration');
-      if (isRateLimit) {
-        const msg = `Too many registration attempts. Please wait ${countdown} seconds.`;
-        setError(msg);
-        showToast(msg, 'error'); // ✅ SHOW TOAST
-        throw new Error(msg);
-      }
-      
-      let errorMsg = 'Registration failed';
-      
-      if (error?.type === 'NetworkError' || error?.status === 0) {
-        errorMsg = 'Cannot connect to server. Please check if backend is running.';
-        console.log('🌐 Network error detected:', errorMsg);
-      } else if (error?.message) {
-        errorMsg = error.message;
-        console.log('📝 Using error message:', errorMsg);
-      }
-      
-      setError(errorMsg);
-      showToast(errorMsg, 'error'); // ✅ SHOW TOAST
-      throw new Error(errorMsg);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [handleRateLimit, isRateLimited, countdown, resetRateLimit, showToast]);
-
-  // const logout = useCallback(async () => {
-  //   console.log('🚪 Logout attempt');
-  //   setIsLoading(true);
-  //   try {
-  //     await userAuthApi.logout();
-  //     console.log('✅ Logout successful');
-  //     setUser(null);
-  //     setIsAuthenticated(false);
-  //     setError(null);
-  //     showToast('Logged out successfully', 'success');
-  //   } catch (error: any) {
-  //     console.error('❌ Logout error:', error);
-  //     const errorMsg = error.message || 'Logout failed';
-  //     setError(errorMsg);
-  //     showToast(errorMsg, 'error');
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // }, [showToast]);
-
-  // src/context/AuthContext.tsx
-
-const logout = useCallback(async () => {
-  console.log('🚪 Logout attempt');
-  setIsLoading(true);
-  try {
-    await userAuthApi.logout();
-    console.log('✅ Logout successful');
-    setUser(null);
-    setIsAuthenticated(false);
-    setError(null);
-    // showToast('👋 Logged out successfully', 'success');
-  } catch (error: any) {
-    console.error('❌ Logout error:', error);
-    
-    // ✅ ALWAYS clear local state - don't let server errors block logout
-    setUser(null);
-    setIsAuthenticated(false);
-    setError(null);
-    
-    // ✅ Only show error toast for non-network errors
-    const isNetworkError = error?.type === 'NetworkError' || error?.status === 0;
-    if (!isNetworkError && error?.message) {
-      // Check if it's a rate limit or server error
-      if (error?.status === 429) {
-        showToast('Too many requests. You have been logged out.', 'error');
-      } else if (error?.status === 500) {
-        showToast('Server issue. You have been logged out.', 'error');
-      } else if (error?.message && !error.message.toLowerCase().includes('failed to fetch')) {
-        // Only show user-friendly errors, not technical ones
-        showToast(error.message, 'error');
-      }
-    }
-    // ✅ SILENTLY handle network errors - no toast
-  } finally {
-    setIsLoading(false);
-  }
-}, [showToast]);
-
-  const clearError = useCallback(() => {
-    console.log('🧹 Clearing error');
-    setError(null);
-  }, []);
-
-  useEffect(() => {
-    loadProfile();
-  }, [loadProfile]);
-
-  const value = {
-    user,
-    isAuthenticated,
-    isLoading,
-    error,
-    login,
-    register,
-    logout,
-    loadProfile,
-    clearError,
-    isRateLimited,
-    rateLimitCountdown: countdown,
-    resetRateLimit,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
-
-export const useAuth = (): AuthContextType => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
-</file>
-
 <file path="src/hooks/useAuth.ts">
 // src/hooks/useAuth.ts
 // Rename the import to prevent the name clash
@@ -3797,378 +2735,6 @@ export function useDebounce<T>(value: T, delay: number = 500): T {
 
   return debouncedValue;
 }
-</file>
-
-<file path="src/hooks/useLostItems.ts">
-// src/hooks/useLostItems.ts
-import { useState, useEffect, useCallback } from 'react';
-import { lostItemsApi } from '../api/lost-items';
-import type { LostItem, LostItemsQueryParams } from '../api/lost-items';
-import { useToast } from './useToast';
-import { useRateLimiter } from './useRateLimiter';
-import { eventStore } from '../store/eventStore';
-
-const DEFAULT_PAGINATION = {
-  page: 1,
-  pageSize: 3,
-  totalCount: 0,
-  totalPages: 0,
-  hasPreviousPage: false,
-  hasNextPage: false,
-};
-
-export const useLostItems = (initialParams: LostItemsQueryParams = {}) => {
-  const [items, setItems] = useState<LostItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState(DEFAULT_PAGINATION);
-  const [params, setParams] = useState<LostItemsQueryParams>({
-    page: 1,
-    pageSize: 3,
-    ...initialParams,
-  });
-  const { showToast } = useToast();
-  const { isRateLimited, countdown, handleRateLimit, resetRateLimit } = useRateLimiter();
-
-  const fetchItems = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      console.log('📡 Fetching lost items with params:', params);
-      const response = await lostItemsApi.getMyLostItems(params);
-      console.log('📥 Lost items response:', response);
-      
-      if (response && response.success) {
-        const backendData = response.data;
-        setItems(Array.isArray(backendData?.items) ? backendData.items : []);
-        setPagination({
-          page: backendData?.page || 1,
-          pageSize: backendData?.pageSize || 10,
-          totalCount: backendData?.totalCount || 0,
-          totalPages: backendData?.totalPages || 0,
-          hasPreviousPage: backendData?.hasPreviousPage || false,
-          hasNextPage: backendData?.hasNextPage || false,
-        });
-      } else {
-        setError('Failed to load lost items');
-        setItems([]);
-        setPagination(DEFAULT_PAGINATION);
-      }
-    } catch (error: any) {
-      console.error('❌ Fetch lost items error:', error);
-      setError(error.message || 'Failed to load lost items');
-      setItems([]);
-      setPagination(DEFAULT_PAGINATION);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [params]);
-
-  const reportLostItem = useCallback(async (data: { itemDescription: string; filePath?: string | null }) => {
-    try {
-      // ✅ Check rate limit before making request
-      if (isRateLimited) {
-        const msg = `Too many reports. Please wait ${countdown} seconds.`;
-        showToast(msg, 'error');
-        throw new Error(msg);
-      }
-
-      const response = await lostItemsApi.reportLostItem(data);
-      if (response.success) {
-        showToast(response.message || 'Item reported successfully', 'success');
-        resetRateLimit();
-        await fetchItems();
-        return response;
-      } else {
-        showToast(response.message || 'Failed to report item', 'error');
-        throw new Error(response.message || 'Failed to report item');
-      }
-    } catch (error: any) {
-      // ✅ Handle rate limit error
-      const isRateLimit = handleRateLimit(error, 'reporting items');
-      if (isRateLimit) {
-        throw new Error(`Rate limited. Please wait.`);
-      }
-      
-      const message = error.message || 'Failed to report item';
-      showToast(message, 'error');
-      throw error;
-    }
-  }, [fetchItems, showToast, handleRateLimit, isRateLimited, countdown, resetRateLimit]);
-
-  const cancelReport = useCallback(async (id: number) => {
-    try {
-      const response = await lostItemsApi.cancelReport(id);
-      if (response.success) {
-        showToast(response.message || 'Report cancelled successfully', 'success');
-        await fetchItems();
-        return response;
-      } else {
-        showToast(response.message || 'Failed to cancel report', 'error');
-        throw new Error(response.message || 'Failed to cancel report');
-      }
-    } catch (error: any) {
-      const message = error.message || 'Failed to cancel report';
-      showToast(message, 'error');
-      throw error;
-    }
-  }, [fetchItems, showToast]);
-
-  const goToPage = useCallback((page: number) => {
-    if (page >= 1 && page <= pagination.totalPages) {
-      setParams(prev => ({ ...prev, page }));
-    }
-  }, [pagination.totalPages]);
-
-  const changePageSize = useCallback((pageSize: number) => {
-    setParams(prev => ({ ...prev, pageSize, page: 1 }));
-  }, []);
-
-  const search = useCallback((searchTerm: string) => {
-    setParams(prev => ({ ...prev, searchTerm, page: 1 }));
-  }, []);
-
-  const sort = useCallback((sortBy: string, sortDirection?: 'ASC' | 'DESC') => {
-    setParams(prev => ({ ...prev, sortBy, sortDirection, page: 1 }));
-  }, []);
-
-  useEffect(() => {
-    fetchItems();
-    
-    const unsubscribeItemFound = eventStore.subscribe('itemFound', (data) => {
-      console.log('🔄 Refreshing lost items due to item found notification');
-      setTimeout(() => fetchItems(), 500);
-    });
-
-    const unsubscribeNewItem = eventStore.subscribe('newLostItem', (data) => {
-      console.log('🔄 Refreshing lost items due to new item report');
-      setTimeout(() => fetchItems(), 500);
-    });
-
-    const unsubscribeItemsUpdated = eventStore.subscribe('itemsUpdated', (data) => {
-      console.log('🔄 Refreshing lost items due to itemsUpdated event');
-      setTimeout(() => fetchItems(), 500);
-    });
-    
-    const pollInterval = setInterval(() => {
-      console.log('🔄 Polling lost items (fallback)');
-      fetchItems();
-    }, 30000);
-    
-    return () => {
-      unsubscribeItemFound();
-      unsubscribeNewItem();
-      unsubscribeItemsUpdated();
-      clearInterval(pollInterval);
-    };
-  }, [fetchItems]);
-
-  return {
-    items,
-    isLoading,
-    error,
-    pagination,
-    params,
-    fetchItems,
-    reportLostItem,
-    cancelReport,
-    goToPage,
-    changePageSize,
-    search,
-    sort,
-    isRateLimited,
-    countdown,
-  };
-};
-</file>
-
-<file path="src/hooks/useNotifications.ts">
-// src/hooks/useNotifications.ts
-import { useState, useEffect, useCallback } from 'react';
-import { notificationsApi} from '../api/notifications';
-import type {Notification} from '../api/notifications';
-import { useToast } from './useToast';
-
-export const useNotifications = () => {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState({
-    page: 1,
-    pageSize: 5, // ✅ CHANGED: 5 items per page
-    totalCount: 0,
-    totalPages: 0,
-    hasPreviousPage: false,
-    hasNextPage: false,
-  });
-  const { showToast } = useToast();
-
-  const loadNotifications = useCallback(async (page = 1, pageSize = 5) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await notificationsApi.getNotifications(page, pageSize);
-      if (response.success) {
-        setNotifications(response.data);
-        setUnreadCount(response.unreadCount);
-        setPagination(response.pagination);
-      } else {
-        setError('Failed to load notifications');
-      }
-    } catch (error: any) {
-      setError(error.message || 'Failed to load notifications');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const loadUnreadCount = useCallback(async () => {
-    try {
-      const response = await notificationsApi.getUnreadCount();
-      if (response.success) {
-        setUnreadCount(response.unreadCount);
-      }
-    } catch (error) {
-      console.error('Failed to load unread count:', error);
-    }
-  }, []);
-
-  const markAsRead = useCallback(async (id: number) => {
-    try {
-      const response = await notificationsApi.markAsRead(id);
-      if (response.success) {
-        setNotifications(prev =>
-          prev.map(n => n.id === id ? { ...n, isRead: true } : n)
-        );
-        setUnreadCount(prev => Math.max(0, prev - 1));
-      }
-    } catch (error: any) {
-      showToast(error.message || 'Failed to mark as read', 'error');
-    }
-  }, [showToast]);
-
-  const markAllAsRead = useCallback(async () => {
-    try {
-      const response = await notificationsApi.markAllAsRead();
-      if (response.success) {
-        setNotifications(prev =>
-          prev.map(n => ({ ...n, isRead: true }))
-        );
-        setUnreadCount(0);
-        showToast('All notifications marked as read', 'success');
-      }
-    } catch (error: any) {
-      showToast(error.message || 'Failed to mark all as read', 'error');
-    }
-  }, [showToast]);
-
-  const goToPage = useCallback((page: number) => {
-    if (page >= 1 && page <= pagination.totalPages) {
-      loadNotifications(page, pagination.pageSize);
-    }
-  }, [loadNotifications, pagination]);
-
-  useEffect(() => {
-    loadNotifications(1, 5);
-    loadUnreadCount();
-
-    const interval = setInterval(loadUnreadCount, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  return {
-    notifications,
-    unreadCount,
-    isLoading,
-    error,
-    pagination,
-    loadNotifications,
-    loadUnreadCount,
-    markAsRead,
-    markAllAsRead,
-    goToPage,
-  };
-};
-</file>
-
-<file path="src/hooks/useRateLimiter.ts">
-// src/hooks/useRateLimiter.ts
-import { useState, useCallback, useEffect } from 'react';
-import { useToast } from './useToast';
-
-interface RateLimiterState {
-  isRateLimited: boolean;
-  retryAfter: number;
-  countdown: number;
-  resourceType?: string;
-}
-
-export const useRateLimiter = () => {
-  const [state, setState] = useState<RateLimiterState>({
-    isRateLimited: false,
-    retryAfter: 0,
-    countdown: 0,
-  });
-  const { showToast } = useToast();
-
-  const handleRateLimit = useCallback((error: any, resourceType?: string) => {
-    if (error?.type === 'RateLimitError') {
-      const retrySeconds = error.retryAfter || 30;
-      setState({
-        isRateLimited: true,
-        retryAfter: retrySeconds,
-        countdown: retrySeconds,
-        resourceType,
-      });
-      
-      const resourceMessage = resourceType ? ` for ${resourceType}` : '';
-      showToast(`⏳ Too many requests${resourceMessage}. Please wait ${retrySeconds} seconds.`, 'error');
-      
-      return true;
-    }
-    return false;
-  }, [showToast]);
-
-  const resetRateLimit = useCallback(() => {
-    setState({
-      isRateLimited: false,
-      retryAfter: 0,
-      countdown: 0,
-    });
-  }, []);
-
-  // ✅ Countdown timer
-  useEffect(() => {
-    if (state.countdown <= 0) {
-      if (state.isRateLimited) {
-        setState(prev => ({ ...prev, isRateLimited: false }));
-        showToast('✅ Rate limit lifted. You can try again now.', 'success');
-      }
-      return;
-    }
-
-    const timer = setInterval(() => {
-      setState(prev => ({
-        ...prev,
-        countdown: Math.max(0, prev.countdown - 1)
-      }));
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [state.countdown, state.isRateLimited, showToast]);
-
-  return {
-    isRateLimited: state.isRateLimited,
-    retryAfter: state.retryAfter,
-    countdown: state.countdown,
-    resourceType: state.resourceType,
-    handleRateLimit,
-    resetRateLimit,
-  };
-};
-
-export default useRateLimiter;
 </file>
 
 <file path="src/hooks/useSignalR.ts">
@@ -5275,62 +3841,6 @@ export const RegisterPage = () => {
 };
 </file>
 
-<file path="src/pages/ReportLostItemPage.tsx">
-// src/pages/ReportLostItemPage.tsx
-import { useNavigate } from 'react-router-dom';
-import { ReportLostItemForm } from '../components/lost-items/ReportLostItemForm';
-import { useLostItems } from '../hooks/useLostItems';
-import { useToast } from '../hooks/useToast';
-import { RateLimitBanner } from '../components/common/RateLimitBanner';
-import { PlusCircleIcon } from '@heroicons/react/24/outline';
-
-export const ReportLostItemPage = () => {
-  const { reportLostItem, isRateLimited, countdown } = useLostItems();
-  const navigate = useNavigate();
-  const { showToast } = useToast();
-
-  const handleSubmit = async (data: { itemDescription: string; filePath?: string | null }) => {
-    try {
-      await reportLostItem(data);
-      showToast('Item reported successfully! 🎉', 'success');
-      navigate('/my-lost-items');
-    } catch (error: any) {
-      // Error handled in hook
-    }
-  };
-
-  return (
-    <div className="space-y-6 mx-auto">
-      <div>
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          Report Lost Item
-        </h2>
-        <p className="text-gray-400 text-sm mt-1">
-          Fill in the details below to report a lost item
-        </p>
-      </div>
-
-      <RateLimitBanner
-        isRateLimited={isRateLimited}
-        countdown={countdown}
-        resourceType="reporting items"
-        className="mb-4"
-      />
-
-      <div className="bg-gray-900/50 backdrop-blur-sm rounded-xl border border-gray-800 p-6">
-        <ReportLostItemForm 
-          onSubmit={handleSubmit} 
-          isRateLimited={isRateLimited}
-          rateLimitCountdown={countdown}
-        />
-      </div>
-    </div>
-  );
-};
-
-export default ReportLostItemPage;
-</file>
-
 <file path="src/store/authStore.ts">
 
 </file>
@@ -5444,25 +3954,6 @@ export interface ApiError {
   message: string;
   code?: string;
   timestamp: string;
-}
-</file>
-
-<file path="src/types/lost-item.types.ts">
-// src/types/lost-item.types.ts
-export interface LostItem {
-  id: number;
-  itemDescription: string;
-  dateReported: string;
-  reportedBy: string;
-  contactNumber: string;
-  isDone: boolean;
-  isExpired: boolean;
-  dateTransferred: string | null;
-  isSeen: boolean;
-  filePath: string | null;
-  createdAt: string;
-  updatedAt: string;
-  userId?: number;
 }
 </file>
 
@@ -5727,125 +4218,6 @@ function App() {
 export default App;
 </file>
 
-<file path="src/index.css">
-@import "tailwindcss";
-
-/* FORCE DARK MODE - Remove all white */
-:root {
-  --text: #9ca3af;
-  --text-h: #f3f4f6;
-  --bg: #0a0a0a;
-  --border: #2e303a;
-  --code-bg: #1f2028;
-  --accent: #c084fc;
-  --accent-bg: rgba(192, 132, 252, 0.15);
-  --accent-border: rgba(192, 132, 252, 0.5);
-  --social-bg: rgba(47, 48, 58, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
-}
-
-/* Force dark background on everything */
-html, body, #root {
-  background: #0a0a0a !important;
-  min-height: 100vh;
-  min-height: 100dvh;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-}
-
-#root {
-  display: flex;
-  flex-direction: column;
-  background: #0a0a0a !important;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: #0a0a0a !important;
-}
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
-}
-
-/* ============================================
-   Hide Microsoft Edge's native password reveal
-   button (the built-in eye icon) so it doesn't
-   appear alongside our custom one.
-   
-   Edge injects this via ::-ms-reveal.
-   Chrome does not have this, so this rule is
-   a no-op there.
-   ============================================ */
-input[type="password"]::-ms-reveal,
-input[type="password"]::-ms-clear {
-  display: none;
-  width: 0;
-  height: 0;
-}
-</file>
-
 <file path="src/main.tsx">
 // src/main.tsx
 import { StrictMode } from 'react';
@@ -6042,291 +4414,1454 @@ export default defineConfig({
 })
 </file>
 
-<file path="src/components/lost-items/LostItemDetails.tsx">
-// src/components/lost-items/LostItemDetails.tsx
-import React from 'react';
-import type { LostItem } from '../../api/lost-items';
-import { Button } from '../common/Button';
-import { useNavigate } from 'react-router-dom';
-import { formatDateWithTime, formatRelativeTime } from '../../lib/date';
-import {
-  CalendarIcon,
-  UserIcon,
-  PhoneIcon,
-  ClockIcon,
-  ArrowLeftIcon,
-  CheckCircleIcon,
-  UserCircleIcon,
-} from '@heroicons/react/24/outline';
+<file path="src/api/lost-items.ts">
+// src/api/lost-items.ts
+import { api } from './client';
 
-interface LostItemDetailsProps {
-  item: LostItem;
-  onCancel?: (id: number) => void;
-  showActions?: boolean;
+export interface LostItem {
+  id: number;
+  itemDescription: string;
+  location: string; //newly added as of Decermber 10, 2026
+  dateReported: string;
+  reportedBy: string;
+  contactNumber: string;
+  isDone: boolean;
+  isExpired: boolean;
+  dateTransferred: string | null;
+  isSeen: boolean;
+  filePath: string | null;
+  createdAt: string;
+  updatedAt: string;
+  userId?: number;
 }
 
-export const LostItemDetails: React.FC<LostItemDetailsProps> = ({
-  item,
-  onCancel,
-  showActions = true,
+export interface CreateLostItemRequest {
+  itemDescription: string;
+  location: string; //newly added as of Decermber 10, 2026
+  reportedBy?: string;
+  contactNumber?: string;
+  filePath?: string | null;
+  userId?: number | null;
+}
+
+export interface LostItemsQueryParams {
+  page?: number;
+  pageSize?: number;
+  searchTerm?: string;
+  sortBy?: string;
+  sortDirection?: 'ASC' | 'DESC';
+}
+
+// ✅ NEW: Match the backend response shape
+export interface LostItemsResponse {
+  success: boolean;
+  data: {
+    items: LostItem[];
+    page: number;
+    pageSize: number;
+    totalCount: number;
+    totalPages: number;
+    hasPreviousPage: boolean;
+    hasNextPage: boolean;
+    dateFrom: string | null;
+    dateTo: string | null;
+    searchTerm: string | null;
+    sortBy: string;
+    sortDirection: string;
+  };
+}
+
+// Keep this for other endpoints if needed
+export interface PaginatedResponse<T> {
+  success: boolean;
+  data: T[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalCount: number;
+    totalPages: number;
+    hasPreviousPage: boolean;
+    hasNextPage: boolean;
+  };
+}
+
+export const lostItemsApi = {
+  // ✅ Use the correct response type
+  getMyLostItems: (params: LostItemsQueryParams = {}): Promise<LostItemsResponse> => {
+    const queryParams = new URLSearchParams();
+    if (params.page) queryParams.append('page', String(params.page));
+    if (params.pageSize) queryParams.append('pageSize', String(params.pageSize));
+    if (params.searchTerm) queryParams.append('searchTerm', params.searchTerm);
+    if (params.sortBy) queryParams.append('sortBy', params.sortBy);
+    if (params.sortDirection) queryParams.append('sortDirection', params.sortDirection);
+    return api.get<LostItemsResponse>(`/user/UserLostItems?${queryParams.toString()}`);
+  },
+
+  reportLostItem: (data: CreateLostItemRequest): Promise<{ success: boolean; id: number; message: string }> =>
+    api.post<{ success: boolean; id: number; message: string }>('/user/UserLostItems', data),
+
+  getLostItemDetails: (id: number): Promise<{ success: boolean; data: LostItem }> =>
+    api.get<{ success: boolean; data: LostItem }>(`/user/UserLostItems/${id}`),
+
+  cancelReport: (id: number): Promise<{ success: boolean; message: string }> =>
+    api.delete<{ success: boolean; message: string }>(`/user/UserLostItems/${id}`),
+
+  // Add to lostItemsApi object
+  getMyLostItemsCount: (): Promise<number> => {
+    // Fetch first page with pageSize=1 just to get the totalCount
+    return lostItemsApi.getMyLostItems({ page: 1, pageSize: 1 })
+      .then(response => response.data.totalCount || 0)
+      .catch(() => 0);
+  },
+};
+</file>
+
+<file path="src/components/common/RateLimitBanner.tsx">
+// // src/components/common/RateLimitBanner.tsx
+// import React from 'react';
+// import { ExclamationTriangleIcon, XMarkIcon } from '@heroicons/react/24/outline';
+
+// interface RateLimitBannerProps {
+//   isRateLimited: boolean;
+//   countdown: number;
+//   resourceType?: string;
+//   onDismiss?: () => void;
+//   className?: string;
+// }
+
+// export const RateLimitBanner: React.FC<RateLimitBannerProps> = ({
+//   isRateLimited,
+//   countdown,
+//   resourceType,
+//   onDismiss,
+//   className = '',
+// }) => {
+//   if (!isRateLimited) return null;
+
+//   const resourceMessage = resourceType ? ` for ${resourceType}` : '';
+
+//   return (
+//     <div className={`bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 ${className}`}>
+//       <div className="flex items-start justify-between gap-3">
+//         <div className="flex items-start gap-3">
+//           <ExclamationTriangleIcon className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+//           <div className="text-left">
+//             <p className="text-yellow-400 text-sm font-medium">
+//               Too many requests{resourceMessage}
+//             </p>
+//             <p className="text-gray-400 text-xs mt-0.5">
+//               Please wait <span className="font-bold text-white">{countdown}</span> seconds before trying again.
+//             </p>
+//           </div>
+//         </div>
+//         {onDismiss && (
+//           <button
+//             onClick={onDismiss}
+//             className="text-gray-500 hover:text-gray-300 transition-colors flex-shrink-0 mt-0.5"
+//             aria-label="Dismiss"
+//           >
+//             <XMarkIcon className="w-4 h-4" />
+//           </button>
+//         )}
+//       </div>
+//     </div>
+//   );
+// };
+
+// export default RateLimitBanner;
+
+// src/components/common/RateLimitBanner.tsx
+import React from 'react';
+import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+
+interface RateLimitBannerProps {
+  isRateLimited: boolean;
+  countdown: number;
+  resourceType?: string;
+  className?: string;
+}
+
+export const RateLimitBanner: React.FC<RateLimitBannerProps> = ({
+  isRateLimited,
+  countdown,
+  resourceType,
+  className = '',
 }) => {
-  const navigate = useNavigate();
+  if (!isRateLimited) return null;
 
-  /**
-   * Determines the appropriate status badge based on item state
-   * Returns glass-green or solid green variant based on image presence
-   */
-  const getStatusBadge = (hasImage: boolean): React.ReactNode => {
-    const baseClasses = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border';
-
-    const getBadgeClasses = (status: string): string => {
-      if (hasImage) {
-        switch (status) {
-          case 'Active':
-            return `${baseClasses} text-green-300 bg-green-700/80 border-green-500/60 shadow-lg shadow-green-500/30`;
-          case 'Found ✓':
-            return `${baseClasses} text-emerald-300 bg-emerald-700/80 border-emerald-500/60 shadow-lg shadow-emerald-500/30`;
-          case 'Cold Case':
-            return `${baseClasses} text-yellow-300 bg-yellow-700/80 border-yellow-500/60 shadow-lg shadow-yellow-500/30`;
-          default:
-            return `${baseClasses} text-gray-300 bg-gray-700/80 border-gray-500/60 shadow-lg shadow-gray-500/30`;
-        }
-      } else {
-        switch (status) {
-          case 'Active':
-            return `${baseClasses} text-green-400 bg-green-500/10 border-green-500/20`;
-          case 'Found ✓':
-            return `${baseClasses} text-emerald-400 bg-emerald-500/10 border-emerald-500/20`;
-          case 'Cold Case':
-            return `${baseClasses} text-yellow-400 bg-yellow-500/10 border-yellow-500/20`;
-          default:
-            return `${baseClasses} text-gray-400 bg-gray-500/10 border-gray-500/20`;
-        }
-      }
-    };
-
-    let status = 'Active';
-    if (item.isDone) status = 'Found ✓';
-    else if (item.isExpired) status = 'Cold Case';
-
-    return <span className={getBadgeClasses(status)}>{status}</span>;
-  };
-
-  /**
-   * Renders the user badge with proper styling
-   */
-  const getUserBadge = (hasImage: boolean): React.ReactNode => {
-    if (!item.userId) return null;
-
-    const baseClasses = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border';
-
-    const classes = hasImage
-      ? `${baseClasses} text-white bg-blue-600/80 border-blue-400/60 shadow-lg shadow-blue-500/30`
-      : `${baseClasses} text-blue-400 bg-blue-500/10 border-blue-500/20`;
-
-    return (
-      <span className={classes}>
-        <UserCircleIcon className="w-3 h-3 mr-1" />
-        User Reported
-      </span>
-    );
-  };
-
-  const renderActions = (): React.ReactNode => {
-    if (!showActions || item.isDone || item.isExpired) return null;
-
-    return (
-      <div className="mt-6 pt-6 border-t border-gray-800">
-        <div className="flex flex-wrap gap-3">
-          {onCancel && (
-            <Button variant="glass-red" onClick={() => onCancel(item.id)} fullWidth>
-              Cancel Report
-            </Button>
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  const renderResolvedIndicator = (): React.ReactNode => {
-    if (!item.isDone) return null;
-
-    return (
-      <div className="mt-6 pt-6 border-t border-gray-800">
-        <div className="relative overflow-hidden bg-gradient-to-r from-green-500/10 to-emerald-500/5 border border-green-500/30 rounded-xl p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center flex-shrink-0">
-              <span className="text-xl">🎉</span>
-            </div>
-            <div>
-              <p className="font-medium text-green-400">Item Has Been Found!</p>
-              <p className="text-sm text-gray-400">
-                Great news! Your lost item has been found. Please visit the SSO office to claim it.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  const renderExpiredIndicator = (): React.ReactNode => {
-    if (!item.isExpired || item.isDone) return null;
-
-    return (
-      <div className="mt-6 pt-6 border-t border-gray-800">
-        <div className="relative overflow-hidden bg-gradient-to-r from-yellow-500/10 to-orange-500/5 border border-yellow-500/30 rounded-xl p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-yellow-500/20 border border-yellow-500/30 flex items-center justify-center flex-shrink-0">
-              <span className="text-xl">⏰</span>
-            </div>
-            <div>
-              <p className="font-medium text-yellow-400">Item Moved to Cold Case</p>
-              <p className="text-sm text-gray-400">
-                This item has been moved to cold case after a set number of days not being found. It is no longer actively tracked.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  const hasImage = !!item.filePath;
-  const statusLabel = item.isDone ? 'Found ✓' : item.isExpired ? 'Cold Case' : 'Active';
+  const resourceMessage = resourceType ? ` for ${resourceType}` : '';
 
   return (
-    <div className="bg-gray-900/50 backdrop-blur-sm rounded-xl border border-gray-800 overflow-hidden">
-      <div className="p-6">
-        {/* Header with back button */}
-        <div className="flex items-center gap-3 mb-6">
-          <Button
-            variant="glass-grey"
-            size="sm"
-            onClick={() => navigate('/my-lost-items')}
-            aria-label="Return to lost items list"
-            className="!px-3"
-          >
-            <ArrowLeftIcon className="w-4 h-4" />
-          </Button>
-          <h2 className="text-lg font-semibold text-white">Lost Item Details</h2>
+    <div className={`bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 ${className}`}>
+      <div className="flex items-start gap-3">
+        <ExclamationTriangleIcon className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+        <div className="text-left">
+          <p className="text-yellow-400 text-sm font-medium">
+            Too many requests{resourceMessage}
+          </p>
+          <p className="text-gray-400 text-xs mt-0.5">
+            Please wait <span className="font-bold text-white">{countdown}</span> seconds before trying again.
+          </p>
         </div>
-
-        {/* Image - Full width at top */}
-        <div className="mb-5">
-          {hasImage ? (
-            <div className="relative w-full h-64 rounded-xl overflow-hidden bg-gray-800/50 border border-gray-700">
-              <img
-                src={item.filePath ?? ''}
-                alt={`Item: ${item.itemDescription}`}
-                className="w-full h-full object-cover"
-                loading="lazy"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.display = 'none';
-                }}
-              />
-              <div className="absolute bottom-3 left-3 flex flex-wrap gap-2">
-                {getStatusBadge(true)}
-                {getUserBadge(true)}
-              </div>
-            </div>
-          ) : (
-            <div className="relative w-full h-64 rounded-xl bg-gradient-to-br from-gray-800/80 to-gray-900/80 border border-gray-700 flex flex-col items-center justify-center">
-              <div className="text-6xl mb-3 opacity-50">📷</div>
-              <p className="text-sm text-gray-500">No Image Available</p>
-              <div className="absolute bottom-3 left-3 flex flex-wrap gap-2">
-                {getStatusBadge(false)}
-                {getUserBadge(false)}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Item Title - CENTERED */}
-        <h3 className="text-xl font-bold text-white mb-4 text-center">
-          {item.itemDescription}
-        </h3>
-
-        {/* 2x2 Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
-          {/* TOP LEFT */}
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/30 border border-gray-700/50">
-            <div className="w-9 h-9 rounded-lg bg-gray-800/50 border border-gray-700/50 flex items-center justify-center text-gray-400 flex-shrink-0">
-              <UserIcon className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">Reported By</p>
-              <p className="text-sm text-white font-medium truncate">{item.reportedBy}</p>
-            </div>
-          </div>
-
-          {/* TOP RIGHT */}
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/30 border border-gray-700/50">
-            <div className="w-9 h-9 rounded-lg bg-gray-800/50 border border-gray-700/50 flex items-center justify-center text-gray-400 flex-shrink-0">
-              <PhoneIcon className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">Contact Number</p>
-              <p className="text-sm text-white font-medium truncate">{item.contactNumber}</p>
-            </div>
-          </div>
-
-          {/* BOTTOM LEFT */}
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/30 border border-gray-700/50">
-            <div className="w-9 h-9 rounded-lg bg-gray-800/50 border border-gray-700/50 flex items-center justify-center text-gray-400 flex-shrink-0">
-              <ClockIcon className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">Last Updated</p>
-              <p className="text-sm text-white font-medium truncate">{formatRelativeTime(item.updatedAt)}</p>
-            </div>
-          </div>
-
-          {/* BOTTOM RIGHT */}
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/30 border border-gray-700/50">
-            <div className="w-9 h-9 rounded-lg bg-gray-800/50 border border-gray-700/50 flex items-center justify-center text-gray-400 flex-shrink-0">
-              <CalendarIcon className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">Date Reported</p>
-              <p className="text-sm text-white font-medium truncate">{formatDateWithTime(item.dateReported)}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* System Metadata */}
-        <div className="flex items-center justify-center gap-4 text-xs text-gray-500 bg-gray-800/20 rounded-lg border border-gray-700/50 px-4 py-2.5">
-          <span>
-            Created <span className="text-gray-400">{formatRelativeTime(item.createdAt)}</span>
-          </span>
-          <span className="text-gray-700">•</span>
-          <span>
-            Status <span className="text-gray-400">{statusLabel}</span>
-          </span>
-          {item.userId && (
-            <>
-              <span className="text-gray-700">•</span>
-              <span>
-                User <span className="text-gray-400">#{item.userId}</span>
-              </span>
-            </>
-          )}
-        </div>
-
-        {/* Actions */}
-        {renderActions()}
-
-        {/* Resolved Indicator */}
-        {renderResolvedIndicator()}
-
-        {/* Expired Indicator */}
-        {renderExpiredIndicator()}
       </div>
     </div>
   );
 };
 
-export default LostItemDetails;
+export default RateLimitBanner;
+</file>
+
+<file path="src/components/lost-items/ReportLostItemForm.tsx">
+// src/components/lost-items/ReportLostItemForm.tsx
+import React, { useState } from 'react';
+import { Button } from '../common/Button';
+import { ImageUpload } from '../common/ImageUpload';
+import { useToast } from '../../hooks/useToast';
+import { uploadApi } from '../../api/upload';
+import { InformationCircleIcon, MapPinIcon} from '@heroicons/react/24/outline'; //newly added MapPinIcon as of December 10, 2026
+
+interface ReportLostItemFormProps {
+  onSubmit: (data: { itemDescription: string; location: string; filePath?: string | null }) => Promise<void>; //newly added location: string; as of December 10, 2026
+  isLoading?: boolean;
+  isRateLimited?: boolean;
+  rateLimitCountdown?: number;
+}
+
+export const ReportLostItemForm: React.FC<ReportLostItemFormProps> = ({
+  onSubmit,
+  isLoading = false,
+  isRateLimited = false,
+  rateLimitCountdown = 0,
+}) => {
+  const [description, setDescription] = useState('');
+  const [location, setLocation] = useState(''); //newly added as of December 10, 2026
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const { showToast } = useToast();
+
+  const handleImageUpload = async (file: File) => {
+    setIsUploading(true);
+    try {
+      const response = await uploadApi.uploadImage(file);
+      if (response.success) {
+        setImageUrl(response.imageUrl);
+        showToast('Image uploaded successfully', 'success');
+      }
+    } catch (error: any) {
+      showToast(error.message || 'Upload failed', 'error');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isRateLimited) {
+      showToast(`Please wait ${rateLimitCountdown} seconds before reporting again.`, 'error');
+      return;
+    }
+    if (!description.trim()) {
+      showToast('Please describe the item', 'error');
+      return;
+    }
+    if(!location.trim()) //newly added as of December 10, 2026
+    {
+      showToast('Please provide last known location', 'error');
+      return;
+    }
+    await onSubmit({ itemDescription: description, location: location, filePath: imageUrl });
+    setDescription('');
+    setLocation('');
+    setImageUrl(null);
+    setImageFile(null);
+  };
+
+  const getButtonText = () => {
+    if (isRateLimited) return `Wait ${rateLimitCountdown}s`;
+    if (isUploading) return 'Uploading Image...';
+    return 'Report Lost Item';
+  };
+
+  //newly added !location.trim() as of December 10, 2026
+  const isDisabled = !location.trim() || !description.trim() || isRateLimited || isUploading || isLoading;
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      
+      <div>
+        <label className="block text-sm font-medium text-gray-300 mb-2">
+          Item Description <span className="text-red-400">*</span>
+        </label>
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+          rows={4}
+          placeholder="Describe the item you lost... (e.g., color, brand, size, distinguishing features)"
+          required
+          disabled={isRateLimited}
+        />
+        <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+          <InformationCircleIcon className="w-3 h-3" />
+          Be as detailed as possible to help identify your item
+        </p>
+      </div>
+
+      {/**newly added as of December 10, 2026 */}
+      <div>
+        <label className="block text-sm font-medium text-gray-300 mb-2">
+          Last Known Location <span className="text-red-400">*</span>
+        </label>
+        <div className="relative">
+          <MapPinIcon className="w-5 h-5 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            maxLength={200}
+            className="w-full pl-11 pr-4 py-3 bg-gray-800/50 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+            placeholder="Where did you last see it? (e.g., Main Library 2nd Floor, Canteen)"
+            required
+            disabled={isRateLimited}
+          />
+        </div>
+        <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+          <InformationCircleIcon className="w-3 h-3" />
+          Specify the building, room, or nearest landmark
+        </p>
+      </div>
+
+      <ImageUpload
+        onFileSelect={handleImageUpload}
+        isUploading={isUploading}
+        previewUrl={imageUrl}
+      />
+
+      <Button
+        type="submit"
+        variant="glass-green"
+        fullWidth
+        isLoading={isLoading || isUploading}
+        disabled={isDisabled}
+        className="py-3"
+      >
+        {getButtonText()}
+      </Button>
+    </form>
+  );
+};
+
+export default ReportLostItemForm;
+</file>
+
+<file path="src/context/AuthContext.tsx">
+// // src/context/AuthContext.tsx
+// import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+// import type { ReactNode } from 'react';
+// import { userAuthApi } from '../api/auth';
+// import type { UserResponse } from '../api/auth';
+// import { useRateLimiter } from '../hooks/useRateLimiter';
+// import { useToast } from '../hooks/useToast'; // ✅ ADD THIS
+
+// interface AuthContextType {
+//   user: UserResponse | null;
+//   isAuthenticated: boolean;
+//   isLoading: boolean;
+//   error: string | null;
+//   login: (email: string, password: string) => Promise<void>;
+//   register: (data: RegisterData) => Promise<void>;
+//   logout: () => Promise<void>;
+//   loadProfile: () => Promise<void>;
+//   clearError: () => void;
+//   isRateLimited: boolean;
+//   rateLimitCountdown: number;
+//   resetRateLimit: () => void;
+// }
+
+// interface RegisterData {
+//   email: string;
+//   fullName: string;
+//   contactNumber: string;
+//   password: string;
+//   confirmPassword: string;
+// }
+
+// const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+//   const [user, setUser] = useState<UserResponse | null>(null);
+//   const [isAuthenticated, setIsAuthenticated] = useState(false);
+//   const [isLoading, setIsLoading] = useState(true);
+//   const [error, setError] = useState<string | null>(null);
+//   const { handleRateLimit, isRateLimited, countdown, resetRateLimit } = useRateLimiter();
+//   const { showToast } = useToast(); // ✅ ADD THIS
+
+//   const loadProfile = useCallback(async () => {
+//     console.log('🔄 Loading profile...');
+//     setIsLoading(true);
+//     setError(null);
+//     try {
+//       const userData = await userAuthApi.getProfile();
+//       console.log('👤 Profile loaded:', userData);
+//       setUser(userData);
+//       setIsAuthenticated(true);
+//     } catch (error) {
+//       console.log('❌ No profile found, user not authenticated');
+//       setUser(null);
+//       setIsAuthenticated(false);
+//     } finally {
+//       setIsLoading(false);
+//     }
+//   }, []);
+
+//   const login = useCallback(async (email: string, password: string) => {
+//     console.log('🔐 Login attempt for:', email);
+//     setIsLoading(true);
+//     setError(null);
+//     try {
+//       // ✅ Check rate limit before making request
+//       if (isRateLimited) {
+//         const msg = `Too many login attempts. Please wait ${countdown} seconds.`;
+//         setError(msg);
+//         showToast(msg, 'error'); // ✅ SHOW TOAST
+//         throw new Error(msg);
+//       }
+
+//       const response = await userAuthApi.login({ email, password });
+//       console.log('📥 Login response received:', response);
+      
+//       if (response && response.success === true) {
+//         console.log('✅ Login successful for:', response.user?.email);
+//         setUser(response.user);
+//         setIsAuthenticated(true);
+//         resetRateLimit();
+//         showToast(`Welcome back, ${response.user?.fullName || 'User'}! 👋`, 'success');
+//         return;
+//       }
+      
+//       let errorMsg = 'Invalid email or password';
+//       if (response?.message) {
+//         errorMsg = response.message;
+//       }
+      
+//       console.log('❌ Login failed:', errorMsg);
+//       setError(errorMsg);
+//       showToast(errorMsg, 'error'); // ✅ SHOW TOAST
+//       throw new Error(errorMsg);
+      
+//     } catch (error: any) {
+//       console.error('❌ Login caught error:', error);
+      
+//       // ✅ Handle rate limit error
+//       const isRateLimit = handleRateLimit(error, 'login');
+//       if (isRateLimit) {
+//         const msg = `Too many login attempts. Please wait ${countdown} seconds.`;
+//         setError(msg);
+//         showToast(msg, 'error'); // ✅ SHOW TOAST
+//         throw new Error(msg);
+//       }
+      
+//       let errorMsg = 'Invalid email or password';
+      
+//       // ✅ Check for network error FIRST
+//       if (error?.type === 'NetworkError' || error?.status === 0) {
+//         errorMsg = '🔌 Cannot connect to server. Please check if backend is running.';
+//         console.log('🌐 Network error detected:', errorMsg);
+//       }
+//       // ✅ Check for validation errors
+//       else if (error?.status === 400 && error?.message?.includes('validation')) {
+//         errorMsg = 'Invalid email or password. Please try again.';
+//       }
+//       // ✅ Check for unauthorized
+//       else if (error?.type === 'Unauthorized' || error?.status === 401) {
+//         errorMsg = 'Invalid email or password. Please try again.';
+//       }
+//       // ✅ Check for server error
+//       else if (error?.status === 500) {
+//         errorMsg = 'Server error. Please try again later.';
+//       }
+//       // ✅ Check for any message that contains validation related text
+//       else if (error?.message && (
+//         error.message.toLowerCase().includes('validation') ||
+//         error.message.toLowerCase().includes('invalid') ||
+//         error.message.toLowerCase().includes('credentials') ||
+//         error.message.toLowerCase().includes('email') ||
+//         error.message.toLowerCase().includes('password')
+//       )) {
+//         errorMsg = 'Invalid email or password. Please try again.';
+//       }
+//       else if (error?.message) {
+//         errorMsg = error.message;
+//       }
+      
+//       console.log('📝 Final error message:', errorMsg);
+//       setError(errorMsg);
+//       showToast(errorMsg, 'error'); // ✅ SHOW TOAST
+//       throw new Error(errorMsg);
+//     } finally {
+//       setIsLoading(false);
+//     }
+//   }, [handleRateLimit, isRateLimited, countdown, resetRateLimit, showToast]);
+
+//   const register = useCallback(async (data: RegisterData) => {
+//     console.log('📝 Registration attempt for:', data.email);
+//     setIsLoading(true);
+//     setError(null);
+//     try {
+//       // ✅ Check rate limit before making request
+//       if (isRateLimited) {
+//         const msg = `Too many registration attempts. Please wait ${countdown} seconds.`;
+//         setError(msg);
+//         showToast(msg, 'error'); // ✅ SHOW TOAST
+//         throw new Error(msg);
+//       }
+
+//       const response = await userAuthApi.register(data);
+//       console.log('📥 Registration response received:', response);
+      
+//       if (response && response.success === true) {
+//         console.log('✅ Registration successful for:', response.user?.email);
+//         setUser(response.user);
+//         setIsAuthenticated(true);
+//         resetRateLimit();
+//         showToast(`Welcome, ${response.user?.fullName || 'User'}! 🎉`, 'success');
+//         return;
+//       }
+      
+//       let errorMsg = 'Registration failed';
+//       if (response?.message) {
+//         errorMsg = response.message;
+//       }
+      
+//       console.log('❌ Registration failed:', errorMsg);
+//       setError(errorMsg);
+//       showToast(errorMsg, 'error'); // ✅ SHOW TOAST
+//       throw new Error(errorMsg);
+      
+//     } catch (error: any) {
+//       console.error('❌ Registration caught error:', error);
+      
+//       // ✅ Handle rate limit error
+//       const isRateLimit = handleRateLimit(error, 'registration');
+//       if (isRateLimit) {
+//         const msg = `Too many registration attempts. Please wait ${countdown} seconds.`;
+//         setError(msg);
+//         showToast(msg, 'error'); // ✅ SHOW TOAST
+//         throw new Error(msg);
+//       }
+      
+//       let errorMsg = 'Registration failed';
+      
+//       if (error?.type === 'NetworkError' || error?.status === 0) {
+//         errorMsg = 'Cannot connect to server. Please check if backend is running.';
+//         console.log('🌐 Network error detected:', errorMsg);
+//       } else if (error?.message) {
+//         errorMsg = error.message;
+//         console.log('📝 Using error message:', errorMsg);
+//       }
+      
+//       setError(errorMsg);
+//       showToast(errorMsg, 'error'); // ✅ SHOW TOAST
+//       throw new Error(errorMsg);
+//     } finally {
+//       setIsLoading(false);
+//     }
+//   }, [handleRateLimit, isRateLimited, countdown, resetRateLimit, showToast]);
+
+//   // COMMENTED NI NGA PART START
+
+//   // const logout = useCallback(async () => {
+//   //   console.log('🚪 Logout attempt');
+//   //   setIsLoading(true);
+//   //   try {
+//   //     await userAuthApi.logout();
+//   //     console.log('✅ Logout successful');
+//   //     setUser(null);
+//   //     setIsAuthenticated(false);
+//   //     setError(null);
+//   //     showToast('Logged out successfully', 'success');
+//   //   } catch (error: any) {
+//   //     console.error('❌ Logout error:', error);
+//   //     const errorMsg = error.message || 'Logout failed';
+//   //     setError(errorMsg);
+//   //     showToast(errorMsg, 'error');
+//   //   } finally {
+//   //     setIsLoading(false);
+//   //   }
+//   // }, [showToast]);
+
+//   // src/context/AuthContext.tsx
+
+//   //COMMENTED NI NGA PART END
+
+// const logout = useCallback(async () => {
+//   console.log('🚪 Logout attempt');
+//   setIsLoading(true);
+//   try {
+//     await userAuthApi.logout();
+//     console.log('✅ Logout successful');
+//     setUser(null);
+//     setIsAuthenticated(false);
+//     setError(null);
+//     // showToast('👋 Logged out successfully', 'success');
+//   } catch (error: any) {
+//     console.error('❌ Logout error:', error);
+    
+//     // ✅ ALWAYS clear local state - don't let server errors block logout
+//     setUser(null);
+//     setIsAuthenticated(false);
+//     setError(null);
+    
+//     // ✅ Only show error toast for non-network errors
+//     const isNetworkError = error?.type === 'NetworkError' || error?.status === 0;
+//     if (!isNetworkError && error?.message) {
+//       // Check if it's a rate limit or server error
+//       if (error?.status === 429) {
+//         showToast('Too many requests. You have been logged out.', 'error');
+//       } else if (error?.status === 500) {
+//         showToast('Server issue. You have been logged out.', 'error');
+//       } else if (error?.message && !error.message.toLowerCase().includes('failed to fetch')) {
+//         // Only show user-friendly errors, not technical ones
+//         showToast(error.message, 'error');
+//       }
+//     }
+//     // ✅ SILENTLY handle network errors - no toast
+//   } finally {
+//     setIsLoading(false);
+//   }
+// }, [showToast]);
+
+//   const clearError = useCallback(() => {
+//     console.log('🧹 Clearing error');
+//     setError(null);
+//   }, []);
+
+//   useEffect(() => {
+//     loadProfile();
+//   }, [loadProfile]);
+
+//   const value = {
+//     user,
+//     isAuthenticated,
+//     isLoading,
+//     error,
+//     login,
+//     register,
+//     logout,
+//     loadProfile,
+//     clearError,
+//     isRateLimited,
+//     rateLimitCountdown: countdown,
+//     resetRateLimit,
+//   };
+
+//   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+// };
+
+// export const useAuth = (): AuthContextType => {
+//   const context = useContext(AuthContext);
+//   if (context === undefined) {
+//     throw new Error('useAuth must be used within an AuthProvider');
+//   }
+//   return context;
+// };
+
+// src/context/AuthContext.tsx
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import type { ReactNode } from 'react';
+import { userAuthApi } from '../api/auth';
+import type { UserResponse } from '../api/auth';
+import { useRateLimiter } from '../hooks/useRateLimiter';
+import { useToast } from '../hooks/useToast';
+
+interface AuthContextType {
+  user: UserResponse | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  error: string | null;
+  login: (email: string, password: string) => Promise<void>;
+  register: (data: RegisterData) => Promise<void>;
+  logout: () => Promise<void>;
+  loadProfile: () => Promise<void>;
+  clearError: () => void;
+  isRateLimited: boolean;
+  rateLimitCountdown: number;
+  resetRateLimit: () => void;
+}
+
+interface RegisterData {
+  email: string;
+  fullName: string;
+  contactNumber: string;
+  password: string;
+  confirmPassword: string;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<UserResponse | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // ✅ Two independent limiters so login and registration don't share a cooldown.
+  //    Each one persists its own deadline in localStorage and survives refresh.
+  const loginLimiter = useRateLimiter('login');
+  const registerLimiter = useRateLimiter('registration');
+
+  const { showToast } = useToast();
+
+  const loadProfile = useCallback(async () => {
+    console.log('🔄 Loading profile...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const userData = await userAuthApi.getProfile();
+      console.log('👤 Profile loaded:', userData);
+      setUser(userData);
+      setIsAuthenticated(true);
+    } catch (error) {
+      console.log('❌ No profile found, user not authenticated');
+      setUser(null);
+      setIsAuthenticated(false);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      console.log('🔐 Login attempt for:', email);
+      setIsLoading(true);
+      setError(null);
+      try {
+        // ✅ Check rate limit before making request
+        if (loginLimiter.isRateLimited) {
+          const msg = `Too many login attempts. Please wait ${loginLimiter.countdown} seconds.`;
+          setError(msg);
+          showToast(msg, 'error');
+          throw new Error(msg);
+        }
+
+        const response = await userAuthApi.login({ email, password });
+        console.log('📥 Login response received:', response);
+
+        if (response && response.success === true) {
+          console.log('✅ Login successful for:', response.user?.email);
+          setUser(response.user);
+          setIsAuthenticated(true);
+          loginLimiter.resetRateLimit();
+          showToast(`Welcome back, ${response.user?.fullName || 'User'}! 👋`, 'success');
+          return;
+        }
+
+        let errorMsg = 'Invalid email or password';
+        if (response?.message) {
+          errorMsg = response.message;
+        }
+
+        console.log('❌ Login failed:', errorMsg);
+        setError(errorMsg);
+        showToast(errorMsg, 'error');
+        throw new Error(errorMsg);
+      } catch (error: any) {
+        console.error('❌ Login caught error:', error);
+
+        // ✅ Handle rate limit error
+        const isRateLimit = loginLimiter.handleRateLimit(error, 'login');
+        if (isRateLimit) {
+          const msg = `Too many login attempts. Please wait ${loginLimiter.countdown} seconds.`;
+          setError(msg);
+          showToast(msg, 'error');
+          throw new Error(msg);
+        }
+
+        let errorMsg = 'Invalid email or password';
+
+        // ✅ Network error first
+        if (error?.type === 'NetworkError' || error?.status === 0) {
+          errorMsg = '🔌 Cannot connect to server. Please check if backend is running.';
+          console.log('🌐 Network error detected:', errorMsg);
+        } else if (error?.status === 400 && error?.message?.includes('validation')) {
+          errorMsg = 'Invalid email or password. Please try again.';
+        } else if (error?.type === 'Unauthorized' || error?.status === 401) {
+          errorMsg = 'Invalid email or password. Please try again.';
+        } else if (error?.status === 500) {
+          errorMsg = 'Server error. Please try again later.';
+        } else if (
+          error?.message &&
+          (error.message.toLowerCase().includes('validation') ||
+            error.message.toLowerCase().includes('invalid') ||
+            error.message.toLowerCase().includes('credentials') ||
+            error.message.toLowerCase().includes('email') ||
+            error.message.toLowerCase().includes('password'))
+        ) {
+          errorMsg = 'Invalid email or password. Please try again.';
+        } else if (error?.message) {
+          errorMsg = error.message;
+        }
+
+        console.log('📝 Final error message:', errorMsg);
+        setError(errorMsg);
+        showToast(errorMsg, 'error');
+        throw new Error(errorMsg);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [loginLimiter, showToast]
+  );
+
+  const register = useCallback(
+    async (data: RegisterData) => {
+      console.log('📝 Registration attempt for:', data.email);
+      setIsLoading(true);
+      setError(null);
+      try {
+        // ✅ Check rate limit before making request
+        if (registerLimiter.isRateLimited) {
+          const msg = `Too many registration attempts. Please wait ${registerLimiter.countdown} seconds.`;
+          setError(msg);
+          showToast(msg, 'error');
+          throw new Error(msg);
+        }
+
+        const response = await userAuthApi.register(data);
+        console.log('📥 Registration response received:', response);
+
+        if (response && response.success === true) {
+          console.log('✅ Registration successful for:', response.user?.email);
+          setUser(response.user);
+          setIsAuthenticated(true);
+          registerLimiter.resetRateLimit();
+          showToast(`Welcome, ${response.user?.fullName || 'User'}! 🎉`, 'success');
+          return;
+        }
+
+        let errorMsg = 'Registration failed';
+        if (response?.message) {
+          errorMsg = response.message;
+        }
+
+        console.log('❌ Registration failed:', errorMsg);
+        setError(errorMsg);
+        showToast(errorMsg, 'error');
+        throw new Error(errorMsg);
+      } catch (error: any) {
+        console.error('❌ Registration caught error:', error);
+
+        // ✅ Handle rate limit error
+        const isRateLimit = registerLimiter.handleRateLimit(error, 'registration');
+        if (isRateLimit) {
+          const msg = `Too many registration attempts. Please wait ${registerLimiter.countdown} seconds.`;
+          setError(msg);
+          showToast(msg, 'error');
+          throw new Error(msg);
+        }
+
+        let errorMsg = 'Registration failed';
+
+        if (error?.type === 'NetworkError' || error?.status === 0) {
+          errorMsg = 'Cannot connect to server. Please check if backend is running.';
+          console.log('🌐 Network error detected:', errorMsg);
+        } else if (error?.message) {
+          errorMsg = error.message;
+          console.log('📝 Using error message:', errorMsg);
+        }
+
+        setError(errorMsg);
+        showToast(errorMsg, 'error');
+        throw new Error(errorMsg);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [registerLimiter, showToast]
+  );
+
+  const logout = useCallback(async () => {
+    console.log('🚪 Logout attempt');
+    setIsLoading(true);
+    try {
+      await userAuthApi.logout();
+      console.log('✅ Logout successful');
+      setUser(null);
+      setIsAuthenticated(false);
+      setError(null);
+    } catch (error: any) {
+      console.error('❌ Logout error:', error);
+
+      // ✅ ALWAYS clear local state — don't let server errors block logout
+      setUser(null);
+      setIsAuthenticated(false);
+      setError(null);
+
+      // ✅ Only show error toast for non-network errors
+      const isNetworkError = error?.type === 'NetworkError' || error?.status === 0;
+      if (!isNetworkError && error?.message) {
+        if (error?.status === 429) {
+          showToast('Too many requests. You have been logged out.', 'error');
+        } else if (error?.status === 500) {
+          showToast('Server issue. You have been logged out.', 'error');
+        } else if (!error.message.toLowerCase().includes('failed to fetch')) {
+          showToast(error.message, 'error');
+        }
+      }
+      // ✅ SILENTLY handle network errors — no toast
+    } finally {
+      setIsLoading(false);
+    }
+  }, [showToast]);
+
+  const clearError = useCallback(() => {
+    console.log('🧹 Clearing error');
+    setError(null);
+  }, []);
+
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
+
+  const value = {
+    user,
+    isAuthenticated,
+    isLoading,
+    error,
+    login,
+    register,
+    logout,
+    loadProfile,
+    clearError,
+    // ✅ Expose BOTH limiters combined for the UI.
+    //    `isRateLimited` is true if EITHER flow is currently limited.
+    //    (Login page reads login's state; register page reads registration's state
+    //     implicitly via whichever flow is active. If your RegisterForm uses the
+    //     context's isRateLimited/countdown, the registration cooldown will be shown
+    //     correctly after a refresh because registerLimiter rehydrates from storage.)
+    isRateLimited: loginLimiter.isRateLimited || registerLimiter.isRateLimited,
+    rateLimitCountdown:
+      registerLimiter.isRateLimited ? registerLimiter.countdown : loginLimiter.countdown,
+    resetRateLimit: () => {
+      loginLimiter.resetRateLimit();
+      registerLimiter.resetRateLimit();
+    },
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};
+
+export const useAuth = (): AuthContextType => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
+</file>
+
+<file path="src/hooks/useLostItems.ts">
+// src/hooks/useLostItems.ts
+import { useState, useEffect, useCallback } from 'react';
+import { lostItemsApi } from '../api/lost-items';
+import type { LostItem, LostItemsQueryParams } from '../api/lost-items';
+import { useToast } from './useToast';
+import { useRateLimiter } from './useRateLimiter';
+import { eventStore } from '../store/eventStore';
+
+const DEFAULT_PAGINATION = {
+  page: 1,
+  pageSize: 3,
+  totalCount: 0,
+  totalPages: 0,
+  hasPreviousPage: false,
+  hasNextPage: false,
+};
+
+export const useLostItems = (initialParams: LostItemsQueryParams = {}) => {
+  const [items, setItems] = useState<LostItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [pagination, setPagination] = useState(DEFAULT_PAGINATION);
+  const [params, setParams] = useState<LostItemsQueryParams>({
+    page: 1,
+    pageSize: 3,
+    ...initialParams,
+  });
+  const { showToast } = useToast();
+  const { isRateLimited, countdown, handleRateLimit, resetRateLimit } = useRateLimiter();
+
+  const fetchItems = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      console.log('📡 Fetching lost items with params:', params);
+      const response = await lostItemsApi.getMyLostItems(params);
+      console.log('📥 Lost items response:', response);
+      
+      if (response && response.success) {
+        const backendData = response.data;
+        setItems(Array.isArray(backendData?.items) ? backendData.items : []);
+        setPagination({
+          page: backendData?.page || 1,
+          pageSize: backendData?.pageSize || 10,
+          totalCount: backendData?.totalCount || 0,
+          totalPages: backendData?.totalPages || 0,
+          hasPreviousPage: backendData?.hasPreviousPage || false,
+          hasNextPage: backendData?.hasNextPage || false,
+        });
+      } else {
+        setError('Failed to load lost items');
+        setItems([]);
+        setPagination(DEFAULT_PAGINATION);
+      }
+    } catch (error: any) {
+      console.error('❌ Fetch lost items error:', error);
+      setError(error.message || 'Failed to load lost items');
+      setItems([]);
+      setPagination(DEFAULT_PAGINATION);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [params]);
+
+  //newly added location: string as of December 10, 2026
+  const reportLostItem = useCallback(async (data: { itemDescription: string; location: string; filePath?: string | null }) => {
+    try {
+      // ✅ Check rate limit before making request
+      if (isRateLimited) {
+        const msg = `Too many reports. Please wait ${countdown} seconds.`;
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+
+      const response = await lostItemsApi.reportLostItem(data);
+      if (response.success) {
+        showToast(response.message || 'Item reported successfully', 'success');
+        resetRateLimit();
+        await fetchItems();
+        return response;
+      } else {
+        showToast(response.message || 'Failed to report item', 'error');
+        throw new Error(response.message || 'Failed to report item');
+      }
+    } catch (error: any) {
+      // ✅ Handle rate limit error
+      const isRateLimit = handleRateLimit(error, 'reporting items');
+      if (isRateLimit) {
+        throw new Error(`Rate limited. Please wait.`);
+      }
+      
+      const message = error.message || 'Failed to report item';
+      showToast(message, 'error');
+      throw error;
+    }
+  }, [fetchItems, showToast, handleRateLimit, isRateLimited, countdown, resetRateLimit]);
+
+  const cancelReport = useCallback(async (id: number) => {
+    try {
+      const response = await lostItemsApi.cancelReport(id);
+      if (response.success) {
+        showToast(response.message || 'Report cancelled successfully', 'success');
+        await fetchItems();
+        return response;
+      } else {
+        showToast(response.message || 'Failed to cancel report', 'error');
+        throw new Error(response.message || 'Failed to cancel report');
+      }
+    } catch (error: any) {
+      const message = error.message || 'Failed to cancel report';
+      showToast(message, 'error');
+      throw error;
+    }
+  }, [fetchItems, showToast]);
+
+  const goToPage = useCallback((page: number) => {
+    if (page >= 1 && page <= pagination.totalPages) {
+      setParams(prev => ({ ...prev, page }));
+    }
+  }, [pagination.totalPages]);
+
+  const changePageSize = useCallback((pageSize: number) => {
+    setParams(prev => ({ ...prev, pageSize, page: 1 }));
+  }, []);
+
+  const search = useCallback((searchTerm: string) => {
+    setParams(prev => ({ ...prev, searchTerm, page: 1 }));
+  }, []);
+
+  const sort = useCallback((sortBy: string, sortDirection?: 'ASC' | 'DESC') => {
+    setParams(prev => ({ ...prev, sortBy, sortDirection, page: 1 }));
+  }, []);
+
+  useEffect(() => {
+    fetchItems();
+    
+    const unsubscribeItemFound = eventStore.subscribe('itemFound', (data) => {
+      console.log('🔄 Refreshing lost items due to item found notification');
+      setTimeout(() => fetchItems(), 500);
+    });
+
+    const unsubscribeNewItem = eventStore.subscribe('newLostItem', (data) => {
+      console.log('🔄 Refreshing lost items due to new item report');
+      setTimeout(() => fetchItems(), 500);
+    });
+
+    const unsubscribeItemsUpdated = eventStore.subscribe('itemsUpdated', (data) => {
+      console.log('🔄 Refreshing lost items due to itemsUpdated event');
+      setTimeout(() => fetchItems(), 500);
+    });
+    
+    const pollInterval = setInterval(() => {
+      console.log('🔄 Polling lost items (fallback)');
+      fetchItems();
+    }, 30000);
+    
+    return () => {
+      unsubscribeItemFound();
+      unsubscribeNewItem();
+      unsubscribeItemsUpdated();
+      clearInterval(pollInterval);
+    };
+  }, [fetchItems]);
+
+  return {
+    items,
+    isLoading,
+    error,
+    pagination,
+    params,
+    fetchItems,
+    reportLostItem,
+    cancelReport,
+    goToPage,
+    changePageSize,
+    search,
+    sort,
+    isRateLimited,
+    countdown,
+  };
+};
+</file>
+
+<file path="src/hooks/useNotifications.ts">
+// src/hooks/useNotifications.ts
+import { useState, useEffect, useCallback } from 'react';
+import { notificationsApi} from '../api/notifications';
+import type {Notification} from '../api/notifications';
+import { useToast } from './useToast';
+
+export const useNotifications = () => {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    pageSize: 5, // ✅ CHANGED: 5 items per page
+    totalCount: 0,
+    totalPages: 0,
+    hasPreviousPage: false,
+    hasNextPage: false,
+  });
+  const { showToast } = useToast();
+
+  const loadNotifications = useCallback(async (page = 1, pageSize = 5) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await notificationsApi.getNotifications(page, pageSize);
+      if (response.success) {
+        setNotifications(response.data);
+        setUnreadCount(response.unreadCount);
+        setPagination(response.pagination);
+      } else {
+        setError('Failed to load notifications');
+      }
+    } catch (error: any) {
+      setError(error.message || 'Failed to load notifications');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const loadUnreadCount = useCallback(async () => {
+    try {
+      const response = await notificationsApi.getUnreadCount();
+      if (response.success) {
+        setUnreadCount(response.unreadCount);
+      }
+    } catch (error) {
+      console.error('Failed to load unread count:', error);
+    }
+  }, []);
+
+ const markAsRead = useCallback(async (id: number) => {
+    try {
+      const response = await notificationsApi.markAsRead(id);
+      if (response.success) {
+        setNotifications(prev =>
+          prev.map(n => n.id === id ? { ...n, isRead: true } : n)
+        );
+        setUnreadCount(prev => Math.max(0, prev - 1));
+        window.dispatchEvent(new CustomEvent('notifications:updated'));
+      }
+    } catch (error: any) {
+      showToast(error.message || 'Failed to mark as read', 'error');
+    }
+  }, [showToast]);
+
+  const markAllAsRead = useCallback(async () => {
+    try {
+      const response = await notificationsApi.markAllAsRead();
+      if (response.success) {
+        setNotifications(prev =>
+          prev.map(n => ({ ...n, isRead: true }))
+        );
+        setUnreadCount(0);
+        window.dispatchEvent(new CustomEvent('notifications:updated', { detail: { unreadCount: 0 } }));
+        showToast('All notifications marked as read', 'success');
+      }
+    } catch (error: any) {
+      showToast(error.message || 'Failed to mark all as read', 'error');
+    }
+  }, [showToast]);
+
+  const goToPage = useCallback((page: number) => {
+    if (page >= 1 && page <= pagination.totalPages) {
+      loadNotifications(page, pagination.pageSize);
+    }
+  }, [loadNotifications, pagination]);
+
+ 
+  useEffect(() => {
+    loadNotifications(1, 5);
+    loadUnreadCount();
+
+    const handleNotificationsUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<{ unreadCount?: number }>;
+      if (customEvent.detail?.unreadCount === 0) {
+        setUnreadCount(0);
+        setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+      } else {
+        loadUnreadCount();
+      }
+    };
+
+    window.addEventListener('notifications:updated', handleNotificationsUpdated);
+    const interval = setInterval(loadUnreadCount, 30000);
+
+    return () => {
+      window.removeEventListener('notifications:updated', handleNotificationsUpdated);
+      clearInterval(interval);
+    };
+  }, [loadNotifications, loadUnreadCount]);
+  
+
+  return {
+    notifications,
+    unreadCount,
+    isLoading,
+    error,
+    pagination,
+    loadNotifications,
+    loadUnreadCount,
+    markAsRead,
+    markAllAsRead,
+    goToPage,
+  };
+};
+</file>
+
+<file path="src/hooks/useRateLimiter.ts">
+// // src/hooks/useRateLimiter.ts
+// import { useState, useCallback, useEffect } from 'react';
+// import { useToast } from './useToast';
+
+// interface RateLimiterState {
+//   isRateLimited: boolean;
+//   retryAfter: number;
+//   countdown: number;
+//   resourceType?: string;
+// }
+
+// export const useRateLimiter = () => {
+//   const [state, setState] = useState<RateLimiterState>({
+//     isRateLimited: false,
+//     retryAfter: 0,
+//     countdown: 0,
+//   });
+//   const { showToast } = useToast();
+
+//   const handleRateLimit = useCallback((error: any, resourceType?: string) => {
+//     if (error?.type === 'RateLimitError') {
+//       const retrySeconds = error.retryAfter || 30;
+//       setState({
+//         isRateLimited: true,
+//         retryAfter: retrySeconds,
+//         countdown: retrySeconds,
+//         resourceType,
+//       });
+      
+//       const resourceMessage = resourceType ? ` for ${resourceType}` : '';
+//       showToast(`⏳ Too many requests${resourceMessage}. Please wait ${retrySeconds} seconds.`, 'error');
+      
+//       return true;
+//     }
+//     return false;
+//   }, [showToast]);
+
+//   const resetRateLimit = useCallback(() => {
+//     setState({
+//       isRateLimited: false,
+//       retryAfter: 0,
+//       countdown: 0,
+//     });
+//   }, []);
+
+//   // ✅ Countdown timer
+//   useEffect(() => {
+//     if (state.countdown <= 0) {
+//       if (state.isRateLimited) {
+//         setState(prev => ({ ...prev, isRateLimited: false }));
+//         showToast('✅ Rate limit lifted. You can try again now.', 'success');
+//       }
+//       return;
+//     }
+
+//     const timer = setInterval(() => {
+//       setState(prev => ({
+//         ...prev,
+//         countdown: Math.max(0, prev.countdown - 1)
+//       }));
+//     }, 1000);
+
+//     return () => clearInterval(timer);
+//   }, [state.countdown, state.isRateLimited, showToast]);
+
+//   return {
+//     isRateLimited: state.isRateLimited,
+//     retryAfter: state.retryAfter,
+//     countdown: state.countdown,
+//     resourceType: state.resourceType,
+//     handleRateLimit,
+//     resetRateLimit,
+//   };
+// };
+
+// export default useRateLimiter;
+
+// src/hooks/useRateLimiter.ts
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { useToast } from './useToast';
+
+interface RateLimiterState {
+  isRateLimited: boolean;
+  retryAfter: number;
+  countdown: number;
+  resourceType?: string;
+}
+
+const STORAGE_PREFIX = 'losfon:rateLimit:';
+const UNLOCK_KEY = (resource: string) => `${STORAGE_PREFIX}${resource}:unlockTime`;
+
+function safeGet(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function safeSet(key: string, value: string): void {
+  try { localStorage.setItem(key, value); } catch { /* ignore */ }
+}
+function safeRemove(key: string): void {
+  try { localStorage.removeItem(key); } catch { /* ignore */ }
+}
+
+function computeCountdown(unlockAtMs: number): number {
+  const remainingMs = unlockAtMs - Date.now();
+  return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
+}
+
+export const useRateLimiter = (resourceKey: string = 'default') => {
+  const { showToast } = useToast();
+  const toastRef = useRef(showToast);
+  toastRef.current = showToast;
+
+  const [state, setState] = useState<RateLimiterState>(() => {
+    const unlockAtRaw = safeGet(UNLOCK_KEY(resourceKey));
+    if (unlockAtRaw) {
+      const unlockAtMs = parseInt(unlockAtRaw, 10);
+      const remaining = Number.isFinite(unlockAtMs) ? computeCountdown(unlockAtMs) : 0;
+      if (remaining > 0) {
+        return {
+          isRateLimited: true,
+          retryAfter: remaining,
+          countdown: remaining,
+          resourceType: resourceKey,
+        };
+      }
+      safeRemove(UNLOCK_KEY(resourceKey));
+    }
+    return { isRateLimited: false, retryAfter: 0, countdown: 0 };
+  });
+
+  const handleRateLimit = useCallback((error: any, resourceType?: string) => {
+    if (error?.type === 'RateLimitError') {
+      const retrySeconds = Math.max(1, Number(error.retryAfter) || 30);
+      const unlockAtMs = Date.now() + retrySeconds * 1000;
+      safeSet(UNLOCK_KEY(resourceKey), String(unlockAtMs));
+
+      setState({
+        isRateLimited: true,
+        retryAfter: retrySeconds,
+        countdown: retrySeconds,
+        resourceType: resourceType ?? resourceKey,
+      });
+
+      const label = resourceType ?? resourceKey;
+      toastRef.current(`⏳ Too many requests for ${label}. Please wait ${retrySeconds} seconds.`, 'error');
+      return true;
+    }
+    return false;
+  }, [resourceKey]);
+
+  const resetRateLimit = useCallback(() => {
+    safeRemove(UNLOCK_KEY(resourceKey));
+    setState({ isRateLimited: false, retryAfter: 0, countdown: 0 });
+  }, [resourceKey]);
+
+  useEffect(() => {
+    if (!state.isRateLimited) return;
+
+    const tick = () => {
+      const unlockAtRaw = safeGet(UNLOCK_KEY(resourceKey));
+      const unlockAtMs = unlockAtRaw ? parseInt(unlockAtRaw, 10) : 0;
+      const remaining = Number.isFinite(unlockAtMs) ? computeCountdown(unlockAtMs) : 0;
+
+      if (remaining <= 0) {
+        safeRemove(UNLOCK_KEY(resourceKey));
+        setState({ isRateLimited: false, retryAfter: 0, countdown: 0 });
+        toastRef.current('✅ Rate limit lifted. You can try again now.', 'success');
+      } else {
+        setState(prev => (prev.countdown === remaining ? prev : { ...prev, countdown: remaining }));
+      }
+    };
+
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [state.isRateLimited, resourceKey]);
+
+  return {
+    isRateLimited: state.isRateLimited,
+    retryAfter: state.retryAfter,
+    countdown: state.countdown,
+    resourceType: state.resourceType,
+    handleRateLimit,
+    resetRateLimit,
+  };
+};
+
+export default useRateLimiter;
 </file>
 
 <file path="src/pages/HomePage.tsx">
@@ -6876,6 +6411,36 @@ export const router = createBrowserRouter([
 export default router;
 </file>
 
+<file path="src/types/lost-item.types.ts">
+// src/types/lost-item.types.ts
+export interface LostItem {
+  id: number;
+  itemDescription: string;
+  location: string; //newly added as of December 10, 2026
+  dateReported: string;
+  reportedBy: string;
+  contactNumber: string;
+  isDone: boolean;
+  isExpired: boolean;
+  dateTransferred: string | null;
+  isSeen: boolean;
+  filePath: string | null;
+  createdAt: string;
+  updatedAt: string;
+  userId?: number;
+}
+
+//newly added as of December 10, 2026
+export interface CreateLostItemRequest {
+  itemDescription: string;
+  location: string;
+  reportedBy?: string;
+  contactNumber?: string;
+  filePath?: string | null;
+  userId?: number | null;
+}
+</file>
+
 <file path="src/utils/fingerprint.ts">
 // // src/utils/fingerprint.ts (Simplest version - no WebGL)
 
@@ -6998,6 +6563,125 @@ export async function getDeviceFingerprint(): Promise<DeviceFingerprint> {
 }
 </file>
 
+<file path="src/index.css">
+@import "tailwindcss";
+
+/* FORCE DARK MODE - Remove all white */
+:root {
+  --text: #9ca3af;
+  --text-h: #f3f4f6;
+  --bg: #0a0a0a;
+  --border: #2e303a;
+  --code-bg: #1f2028;
+  --accent: #c084fc;
+  --accent-bg: rgba(192, 132, 252, 0.15);
+  --accent-border: rgba(192, 132, 252, 0.5);
+  --social-bg: rgba(47, 48, 58, 0.5);
+  --shadow:
+    rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 18px/145% var(--sans);
+  letter-spacing: 0.18px;
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @media (max-width: 1024px) {
+    font-size: 16px;
+  }
+}
+
+/* Force dark background on everything */
+html, body, #root {
+  background: #0a0a0a !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  background: #0a0a0a !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #0a0a0a !important;
+}
+
+h1,
+h2 {
+  font-family: var(--heading);
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+h1 {
+  font-size: 56px;
+  letter-spacing: -1.68px;
+  margin: 32px 0;
+  @media (max-width: 1024px) {
+    font-size: 36px;
+    margin: 20px 0;
+  }
+}
+h2 {
+  font-size: 24px;
+  line-height: 118%;
+  letter-spacing: -0.24px;
+  margin: 0 0 8px;
+  @media (max-width: 1024px) {
+    font-size: 20px;
+  }
+}
+p {
+  margin: 0;
+}
+
+code,
+.counter {
+  font-family: var(--mono);
+  display: inline-flex;
+  border-radius: 4px;
+  color: var(--text-h);
+}
+
+code {
+  font-size: 15px;
+  line-height: 135%;
+  padding: 4px 8px;
+  background: var(--code-bg);
+}
+
+/* ============================================
+   Hide Microsoft Edge's native password reveal
+   button (the built-in eye icon) so it doesn't
+   appear alongside our custom one.
+   
+   Edge injects this via ::-ms-reveal.
+   Chrome does not have this, so this rule is
+   a no-op there.
+   ============================================ */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+  width: 0;
+  height: 0;
+}
+</file>
+
 <file path="tsconfig.json">
 {
   "compilerOptions": {
@@ -7061,6 +6745,332 @@ export async function getDeviceFingerprint(): Promise<DeviceFingerprint> {
     }
   ]
 }
+</file>
+
+<file path="src/pages/ReportLostItemPage.tsx">
+// src/pages/ReportLostItemPage.tsx
+import { useNavigate } from 'react-router-dom';
+import { ReportLostItemForm } from '../components/lost-items/ReportLostItemForm';
+import { useLostItems } from '../hooks/useLostItems';
+import { RateLimitBanner } from '../components/common/RateLimitBanner';
+import { PlusCircleIcon } from '@heroicons/react/24/outline';
+
+export const ReportLostItemPage = () => {
+  const { reportLostItem, isRateLimited, countdown } = useLostItems();
+  const navigate = useNavigate();
+
+  //newly added location: string; as of December 10, 2026
+  const handleSubmit = async (data: { itemDescription: string; location: string; filePath?: string | null }) => {
+    try {
+      await reportLostItem(data);
+      navigate('/my-lost-items');
+    } catch (error: any) {
+      // Error handled in hook
+    }
+  };
+
+  return (
+    <div className="space-y-6 mx-auto">
+      <div>
+        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+          Report Lost Item
+        </h2>
+        <p className="text-gray-400 text-sm mt-1">
+          Fill in the details below to report a lost item
+        </p>
+      </div>
+
+      <RateLimitBanner
+        isRateLimited={isRateLimited}
+        countdown={countdown}
+        resourceType="reporting items"
+        className="mb-4"
+      />
+
+      <div className="bg-gray-900/50 backdrop-blur-sm rounded-xl border border-gray-800 p-6">
+        <ReportLostItemForm 
+          onSubmit={handleSubmit} 
+          isRateLimited={isRateLimited}
+          rateLimitCountdown={countdown}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default ReportLostItemPage;
+</file>
+
+<file path="src/api/client.ts">
+// src/api/client.ts
+
+import type { DeviceFingerprint } from '../utils/fingerprint';
+
+const API_BASE_URL = '/api';
+
+export interface ApiResponse<T = any> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  pagination?: {
+    page: number;
+    pageSize: number;
+    totalCount: number;
+    totalPages: number;
+    hasPreviousPage: boolean;
+    hasNextPage: boolean;
+  };
+}
+
+export interface ApiError {
+  status: number;
+  type: string;
+  message: string;
+  code?: string;
+  timestamp: string;
+  retryAfter?: number;
+  errors?: Record<string, string[]>;  // ✅ NEW (REMOVE TO GO BACK TO LAST WORKING IMPLEMENTATION)
+}
+
+// ✅ Store fingerprint globally (generated once)
+let deviceFingerprint: DeviceFingerprint | null = null;
+
+// ✅ Function to get or generate fingerprint
+async function getDeviceFingerprintHeaders(): Promise<Record<string, string>> {
+  if (!deviceFingerprint) {
+    try {
+      // Dynamic import to avoid circular dependency
+      const { getDeviceFingerprint } = await import('../utils/fingerprint');
+      deviceFingerprint = await getDeviceFingerprint();
+      console.log('✅ Device fingerprint generated:', {
+        canvasLength: deviceFingerprint.canvas.length,
+        userAgent: deviceFingerprint.userAgent.substring(0, 50) + '...',
+        screenResolution: deviceFingerprint.screenResolution,
+        timezone: deviceFingerprint.timezone,
+        touchSupport: deviceFingerprint.touchSupport,
+      });
+    } catch (error) {
+      console.warn('Failed to generate device fingerprint:', error);
+      return {};
+    }
+  }
+  
+  return {
+    'X-Canvas-Fingerprint': deviceFingerprint.canvas || '',
+    'X-User-Agent': deviceFingerprint.userAgent || '',
+    'X-Accept-Language': deviceFingerprint.language || '',
+    'X-Screen-Resolution': deviceFingerprint.screenResolution || '',
+    'X-Timezone': deviceFingerprint.timezone || '',
+    'X-Color-Depth': String(deviceFingerprint.colorDepth || 0),
+    'X-Touch-Support': String(deviceFingerprint.touchSupport || false),
+  };
+}
+
+export async function apiFetch<T = any>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const url = `${API_BASE_URL}${endpoint}`;
+
+  const headers: Record<string, string> = {
+    'Accept': 'application/json',
+  };
+
+  // ✅ Add fingerprint headers for auth endpoints
+  const isAuthEndpoint = endpoint.includes('/login') || endpoint.includes('/register');
+  if (isAuthEndpoint) {
+    const fingerprintHeaders = await getDeviceFingerprintHeaders();
+    Object.assign(headers, fingerprintHeaders);
+  }
+
+  if (options.headers) {
+    const existingHeaders = options.headers as Record<string, string>;
+    Object.keys(existingHeaders).forEach(key => {
+      headers[key] = existingHeaders[key];
+    });
+  }
+
+  if (options.body && !(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const fetchOptions: RequestInit = {
+    ...options,
+    headers: headers as HeadersInit,
+    credentials: 'include',
+    mode: 'cors',
+    cache: 'no-store',
+  };
+
+  try {
+    const response = await fetch(url, fetchOptions);
+
+    if (response.status === 204) {
+      return {} as T;
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    let data: any;
+
+    if (contentType.includes('application/json')) {
+      data = await response.json();
+    } else if (contentType.includes('text/')) {
+      data = await response.text();
+    } else {
+      try {
+        data = await response.json();
+      } catch {
+        data = await response.text();
+      }
+    }
+
+    if (!response.ok) {
+      let errorMessage = response.statusText || 'An error occurred';
+      let errorType = 'UnknownError';
+      let errorCode = undefined;
+      let retryAfter = undefined;
+      
+      //LAST WORKING IMPLEMENTATION
+      // if (data && typeof data === 'object') {
+      //   errorMessage = data.message || data.error || data.title || response.statusText || 'An error occurred';
+      //   errorType = data.type || data.errorType || 'UnknownError';
+      //   errorCode = data.code || data.errorCode;
+      // } else if (typeof data === 'string' && data.length > 0) {
+      //   errorMessage = data;
+      // }
+
+
+      if (data && typeof data === 'object') {
+  errorMessage = data.message || data.error || data.title || response.statusText || 'An error occurred';
+  errorType = data.type || data.errorType || 'UnknownError';
+  errorCode = data.code || data.errorCode;
+
+  // ✅ NEW: Preserve ASP.NET Core ValidationProblemDetails `errors` dict
+  //    and also hoist the first field error into `message` so callers can read it.
+  if (data.errors && typeof data.errors === 'object') {
+    // Attach the raw dict to the error object
+    (errorCode as any); // (keep existing assignment untouched)
+
+    // Attach to a variable we'll use below
+    var validationErrors: Record<string, string[]> = data.errors;
+
+    // If there are field errors, prefer the first one as the human-readable message
+    const firstField = Object.keys(validationErrors)[0];
+    if (firstField && validationErrors[firstField]?.length > 0) {
+      errorMessage = validationErrors[firstField][0];
+    }
+  }
+}
+
+
+
+
+
+
+      // ✅ HANDLE RATE LIMITING (429)
+      if (response.status === 429) {
+        errorType = 'RateLimitError';
+        const retryAfterHeader = response.headers.get('Retry-After');
+        if (retryAfterHeader) {
+          retryAfter = parseInt(retryAfterHeader, 10);
+        }
+        if (data?.retryAfter) {
+          retryAfter = data.retryAfter;
+        }
+      }
+      
+      //LAST WORKING IMPLEMENTATION
+      // const error: ApiError = {
+      //   status: response.status,
+      //   type: errorType,
+      //   message: errorMessage,
+      //   code: errorCode,
+      //   timestamp: data?.timestamp || new Date().toISOString(),
+      //   retryAfter,
+      // };
+      // throw error;
+
+      const error: ApiError & { errors?: Record<string, string[]> } = {
+  status: response.status,
+  type: errorType,
+  message: errorMessage,
+  code: errorCode,
+  timestamp: data?.timestamp || new Date().toISOString(),
+  retryAfter,
+};
+
+// ✅ NEW: Carry the field-level errors through to the caller
+if (data && typeof data === 'object' && data.errors && typeof data.errors === 'object') {
+  error.errors = data.errors as Record<string, string[]>;
+}
+
+throw error;
+
+
+
+
+    }
+
+    return data;
+  } catch (error) {
+    if (error instanceof TypeError && error.message === 'Failed to fetch') {
+      throw {
+        status: 0,
+        type: 'NetworkError',
+        message: 'Unable to connect to the server. Please check if the backend is running.',
+        timestamp: new Date().toISOString(),
+      } as ApiError;
+    }
+    
+    if (error instanceof Error && error.message.includes('fetch')) {
+      throw {
+        status: 0,
+        type: 'NetworkError',
+        message: 'Network error. Please check your internet connection.',
+        timestamp: new Date().toISOString(),
+      } as ApiError;
+    }
+
+    if ((error as ApiError).status !== undefined) {
+      throw error;
+    }
+
+    throw {
+      status: 0,
+      type: 'UnknownError',
+      message: error instanceof Error ? error.message : 'An unexpected error occurred',
+      timestamp: new Date().toISOString(),
+    } as ApiError;
+  }
+}
+
+export const api = {
+  get: <T>(endpoint: string, options?: RequestInit): Promise<T> =>
+    apiFetch<T>(endpoint, { ...options, method: 'GET' }),
+  post: <T>(endpoint: string, body?: any, options?: RequestInit): Promise<T> =>
+    apiFetch<T>(endpoint, {
+      ...options,
+      method: 'POST',
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    }),
+  put: <T>(endpoint: string, body?: any, options?: RequestInit): Promise<T> =>
+    apiFetch<T>(endpoint, {
+      ...options,
+      method: 'PUT',
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    }),
+  patch: <T>(endpoint: string, body?: any, options?: RequestInit): Promise<T> =>
+    apiFetch<T>(endpoint, {
+      ...options,
+      method: 'PATCH',
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    }),
+  delete: <T>(endpoint: string, options?: RequestInit): Promise<T> =>
+    apiFetch<T>(endpoint, { ...options, method: 'DELETE' }),
+};
+
+// ✅ DEFAULT EXPORT
+export default api;
 </file>
 
 <file path="src/components/auth/LoginForm.tsx">
@@ -7474,7 +7484,7 @@ export const LoginForm = () => {
             isRateLimited={isRateLimited}
             countdown={rateLimitCountdown}
             resourceType="login"
-            onDismiss={resetRateLimit}
+            // onDismiss={resetRateLimit}
             className="mb-4"
           />
 
@@ -7588,665 +7598,852 @@ export const LoginForm = () => {
 export default LoginForm;
 </file>
 
-<file path="src/api/client.ts">
-// src/api/client.ts
+<file path="src/components/auth/ProfileCard.tsx">
+// src/components/auth/ProfileCard.tsx
+import React, { useState } from 'react';
+import type { UserResponse } from '../../api/auth';
+import { userAuthApi } from '../../api/auth';
+import { Button } from '../common/Button';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../hooks/useToast';
+import { Modal } from '../common/Modal';
+import { useNavigate } from 'react-router-dom';
+import { formatDate } from '../../lib/date';
 
-import type { DeviceFingerprint } from '../utils/fingerprint';
+import { 
+  EnvelopeIcon, 
+  PhoneIcon, 
+  CalendarIcon, 
+  ArrowRightOnRectangleIcon,
+  KeyIcon,
+  XMarkIcon,
+  EyeIcon,
+  EyeSlashIcon
+} from '@heroicons/react/24/outline';
 
-const API_BASE_URL = '/api';
-
-export interface ApiResponse<T = any> {
-  success: boolean;
-  data?: T;
-  message?: string;
-  pagination?: {
-    page: number;
-    pageSize: number;
-    totalCount: number;
-    totalPages: number;
-    hasPreviousPage: boolean;
-    hasNextPage: boolean;
-  };
+interface ProfileCardProps {
+  user: UserResponse;
 }
 
-export interface ApiError {
-  status: number;
-  type: string;
-  message: string;
-  code?: string;
-  timestamp: string;
-  retryAfter?: number;
-  errors?: Record<string, string[]>;  // ✅ NEW (REMOVE TO GO BACK TO LAST WORKING IMPLEMENTATION)
-}
+export const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
+  const { logout } = useAuth();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
 
-// ✅ Store fingerprint globally (generated once)
-let deviceFingerprint: DeviceFingerprint | null = null;
-
-// ✅ Function to get or generate fingerprint
-async function getDeviceFingerprintHeaders(): Promise<Record<string, string>> {
-  if (!deviceFingerprint) {
-    try {
-      // Dynamic import to avoid circular dependency
-      const { getDeviceFingerprint } = await import('../utils/fingerprint');
-      deviceFingerprint = await getDeviceFingerprint();
-      console.log('✅ Device fingerprint generated:', {
-        canvasLength: deviceFingerprint.canvas.length,
-        userAgent: deviceFingerprint.userAgent.substring(0, 50) + '...',
-        screenResolution: deviceFingerprint.screenResolution,
-        timezone: deviceFingerprint.timezone,
-        touchSupport: deviceFingerprint.touchSupport,
-      });
-    } catch (error) {
-      console.warn('Failed to generate device fingerprint:', error);
-      return {};
-    }
-  }
+  // Logout confirmation state
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   
-  return {
-    'X-Canvas-Fingerprint': deviceFingerprint.canvas || '',
-    'X-User-Agent': deviceFingerprint.userAgent || '',
-    'X-Accept-Language': deviceFingerprint.language || '',
-    'X-Screen-Resolution': deviceFingerprint.screenResolution || '',
-    'X-Timezone': deviceFingerprint.timezone || '',
-    'X-Color-Depth': String(deviceFingerprint.colorDepth || 0),
-    'X-Touch-Support': String(deviceFingerprint.touchSupport || false),
-  };
-}
+  // Password change state
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-export async function apiFetch<T = any>(
-  endpoint: string,
-  options: RequestInit = {}
-): Promise<T> {
-  const url = `${API_BASE_URL}${endpoint}`;
-
-  const headers: Record<string, string> = {
-    'Accept': 'application/json',
-  };
-
-  // ✅ Add fingerprint headers for auth endpoints
-  const isAuthEndpoint = endpoint.includes('/login') || endpoint.includes('/register');
-  if (isAuthEndpoint) {
-    const fingerprintHeaders = await getDeviceFingerprintHeaders();
-    Object.assign(headers, fingerprintHeaders);
-  }
-
-  if (options.headers) {
-    const existingHeaders = options.headers as Record<string, string>;
-    Object.keys(existingHeaders).forEach(key => {
-      headers[key] = existingHeaders[key];
-    });
-  }
-
-  if (options.body && !(options.body instanceof FormData)) {
-    headers['Content-Type'] = 'application/json';
-  }
-
-  const fetchOptions: RequestInit = {
-    ...options,
-    headers: headers as HeadersInit,
-    credentials: 'include',
-    mode: 'cors',
-    cache: 'no-store',
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      setShowLogoutModal(false);
+      showToast('Logged out successfully', 'success');
+      navigate('/login');
+    } catch (error: any) {
+      showToast(error.message || 'Logout failed', 'error');
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
-  try {
-    const response = await fetch(url, fetchOptions);
-
-    if (response.status === 204) {
-      return {} as T;
-    }
-
-    const contentType = response.headers.get('content-type') || '';
-    let data: any;
-
-    if (contentType.includes('application/json')) {
-      data = await response.json();
-    } else if (contentType.includes('text/')) {
-      data = await response.text();
-    } else {
-      try {
-        data = await response.json();
-      } catch {
-        data = await response.text();
-      }
-    }
-
-    if (!response.ok) {
-      let errorMessage = response.statusText || 'An error occurred';
-      let errorType = 'UnknownError';
-      let errorCode = undefined;
-      let retryAfter = undefined;
-      
-      //LAST WORKING IMPLEMENTATION
-      // if (data && typeof data === 'object') {
-      //   errorMessage = data.message || data.error || data.title || response.statusText || 'An error occurred';
-      //   errorType = data.type || data.errorType || 'UnknownError';
-      //   errorCode = data.code || data.errorCode;
-      // } else if (typeof data === 'string' && data.length > 0) {
-      //   errorMessage = data;
-      // }
-
-
-      if (data && typeof data === 'object') {
-  errorMessage = data.message || data.error || data.title || response.statusText || 'An error occurred';
-  errorType = data.type || data.errorType || 'UnknownError';
-  errorCode = data.code || data.errorCode;
-
-  // ✅ NEW: Preserve ASP.NET Core ValidationProblemDetails `errors` dict
-  //    and also hoist the first field error into `message` so callers can read it.
-  if (data.errors && typeof data.errors === 'object') {
-    // Attach the raw dict to the error object
-    (errorCode as any); // (keep existing assignment untouched)
-
-    // Attach to a variable we'll use below
-    var validationErrors: Record<string, string[]> = data.errors;
-
-    // If there are field errors, prefer the first one as the human-readable message
-    const firstField = Object.keys(validationErrors)[0];
-    if (firstField && validationErrors[firstField]?.length > 0) {
-      errorMessage = validationErrors[firstField][0];
-    }
-  }
-}
-
-
-
-
-
-
-      // ✅ HANDLE RATE LIMITING (429)
-      if (response.status === 429) {
-        errorType = 'RateLimitError';
-        const retryAfterHeader = response.headers.get('Retry-After');
-        if (retryAfterHeader) {
-          retryAfter = parseInt(retryAfterHeader, 10);
-        }
-        if (data?.retryAfter) {
-          retryAfter = data.retryAfter;
-        }
-      }
-      
-      //LAST WORKING IMPLEMENTATION
-      // const error: ApiError = {
-      //   status: response.status,
-      //   type: errorType,
-      //   message: errorMessage,
-      //   code: errorCode,
-      //   timestamp: data?.timestamp || new Date().toISOString(),
-      //   retryAfter,
-      // };
-      // throw error;
-
-      const error: ApiError & { errors?: Record<string, string[]> } = {
-  status: response.status,
-  type: errorType,
-  message: errorMessage,
-  code: errorCode,
-  timestamp: data?.timestamp || new Date().toISOString(),
-  retryAfter,
-};
-
-// ✅ NEW: Carry the field-level errors through to the caller
-if (data && typeof data === 'object' && data.errors && typeof data.errors === 'object') {
-  error.errors = data.errors as Record<string, string[]>;
-}
-
-throw error;
-
-
-
-
-    }
-
-    return data;
-  } catch (error) {
-    if (error instanceof TypeError && error.message === 'Failed to fetch') {
-      throw {
-        status: 0,
-        type: 'NetworkError',
-        message: 'Unable to connect to the server. Please check if the backend is running.',
-        timestamp: new Date().toISOString(),
-      } as ApiError;
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Validation
+    if (!currentPassword.trim()) {
+      showToast('Please enter your current password', 'error');
+      return;
     }
     
-    if (error instanceof Error && error.message.includes('fetch')) {
-      throw {
-        status: 0,
-        type: 'NetworkError',
-        message: 'Network error. Please check your internet connection.',
-        timestamp: new Date().toISOString(),
-      } as ApiError;
+    if (newPassword.length < 8) {
+      showToast('New password must be at least 8 characters long', 'error');
+      return;
+    }
+    
+    if (!/[A-Z]/.test(newPassword)) {
+      showToast('New password must contain at least one uppercase letter', 'error');
+      return;
+    }
+    
+    if (!/[a-z]/.test(newPassword)) {
+      showToast('New password must contain at least one lowercase letter', 'error');
+      return;
+    }
+    
+    if (!/[0-9]/.test(newPassword)) {
+      showToast('New password must contain at least one number', 'error');
+      return;
+    }
+    
+    if (!/[!@#$%^&*(),.?":{}|<>]/.test(newPassword)) {
+      showToast('New password must contain at least one special character', 'error');
+      return;
+    }
+    
+    if (newPassword !== confirmNewPassword) {
+      showToast('Passwords do not match', 'error');
+      return;
     }
 
-    if ((error as ApiError).status !== undefined) {
-      throw error;
+    setIsLoading(true);
+    try {
+      const response = await userAuthApi.changePassword({
+        currentPassword,
+        newPassword,
+        confirmNewPassword,
+      });
+      
+      if (response.success) {
+        showToast('Password changed successfully! 🔒', 'success');
+        // Reset form
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmNewPassword('');
+        setIsPasswordModalOpen(false);
+      } else {
+        showToast(response.message || 'Failed to change password', 'error');
+      }
+    } catch (error: any) {
+      console.error('❌ Password change error:', error);
+      
+      let errorMessage = 'Failed to change password';
+      if (error?.message) {
+        errorMessage = error.message;
+      }
+      // Check for specific error
+      if (errorMessage.toLowerCase().includes('current password')) {
+        errorMessage = 'Current password is incorrect. Please try again.';
+      } else if (errorMessage.toLowerCase().includes('same')) {
+        errorMessage = 'New password must be different from current password.';
+      }
+      
+      showToast(errorMessage, 'error');
+    } finally {
+      setIsLoading(false);
     }
+  };
 
-    throw {
-      status: 0,
-      type: 'UnknownError',
-      message: error instanceof Error ? error.message : 'An unexpected error occurred',
-      timestamp: new Date().toISOString(),
-    } as ApiError;
-  }
-}
+  return (
+    <>
+      <div className="bg-gray-900/50 backdrop-blur-sm rounded-xl border border-gray-800 overflow-hidden">
+        <div className="p-6 md:p-8">
+          <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
+            {/* Avatar */}
+            <div className="relative">
+              <div className="w-24 h-24 bg-gradient-to-br from-green-500/20 to-blue-500/20 rounded-full flex items-center justify-center border-2 border-green-500/30">
+                <span className="text-3xl font-bold text-green-400">
+                  {user.fullName.charAt(0).toUpperCase()}
+                </span>
+              </div>
+              <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 rounded-full border-2 border-gray-900"></div>
+            </div>
 
-export const api = {
-  get: <T>(endpoint: string, options?: RequestInit): Promise<T> =>
-    apiFetch<T>(endpoint, { ...options, method: 'GET' }),
-  post: <T>(endpoint: string, body?: any, options?: RequestInit): Promise<T> =>
-    apiFetch<T>(endpoint, {
-      ...options,
-      method: 'POST',
-      body: body instanceof FormData ? body : JSON.stringify(body),
-    }),
-  put: <T>(endpoint: string, body?: any, options?: RequestInit): Promise<T> =>
-    apiFetch<T>(endpoint, {
-      ...options,
-      method: 'PUT',
-      body: body instanceof FormData ? body : JSON.stringify(body),
-    }),
-  patch: <T>(endpoint: string, body?: any, options?: RequestInit): Promise<T> =>
-    apiFetch<T>(endpoint, {
-      ...options,
-      method: 'PATCH',
-      body: body instanceof FormData ? body : JSON.stringify(body),
-    }),
-  delete: <T>(endpoint: string, options?: RequestInit): Promise<T> =>
-    apiFetch<T>(endpoint, { ...options, method: 'DELETE' }),
+            {/* User Info */}
+            <div className="flex-1 text-center md:text-left">
+              <h2 className="text-xl font-semibold text-white">{user.fullName}</h2>
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mt-3 text-sm">
+                <div className="flex items-center gap-2 text-gray-400 justify-center md:justify-start">
+                  <EnvelopeIcon className="w-4 h-4 text-green-400" />
+                  <span>{user.email}</span>
+                </div>
+                <div className="flex items-center gap-2 text-gray-400 justify-center md:justify-start">
+                  <PhoneIcon className="w-4 h-4 text-green-400" />
+                  <span>{user.contactNumber}</span>
+                </div>
+                <div className="flex items-center gap-2 text-gray-400 justify-center md:justify-start">
+                  <CalendarIcon className="w-4 h-4 text-green-400" />
+                  <span>Member since {formatDate(user.createdAt)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-2 flex-shrink-0">
+              <Button 
+                variant="glass-yellow" 
+                onClick={() => setIsPasswordModalOpen(true)}
+                className="flex items-center gap-2"
+              >
+                <KeyIcon className="w-4 h-4" />
+                Change Password
+              </Button>
+             <Button 
+                variant="glass-red" 
+                onClick={() => setShowLogoutModal(true)}
+                className="flex items-center gap-2"
+              >
+                <ArrowRightOnRectangleIcon className="w-4 h-4" />
+                Logout
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ✅ Password Change Modal */}
+      {isPasswordModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Overlay */}
+          <div 
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
+            onClick={() => setIsPasswordModalOpen(false)}
+          />
+          
+          {/* Modal */}
+          <div className="relative bg-gray-900 rounded-2xl border border-gray-800 shadow-2xl max-w-md w-full p-6 animate-in fade-in zoom-in duration-200">
+            {/* Header */}
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-yellow-500/10">
+                  <KeyIcon className="w-5 h-5 text-yellow-400" />
+                </div>
+                <h2 className="text-xl font-bold text-white">Change Password</h2>
+              </div>
+              <button
+                onClick={() => setIsPasswordModalOpen(false)}
+                className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-all"
+              >
+                <XMarkIcon className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleChangePassword} className="space-y-4">
+              {/* Current Password */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1.5">
+                  Current Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showCurrentPassword ? 'text' : 'password'}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-gray-800/50 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                    placeholder="Enter current password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-yellow-400 transition-colors"
+                  >
+                    {showCurrentPassword ? (
+                      <EyeSlashIcon className="w-5 h-5" />
+                    ) : (
+                      <EyeIcon className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* New Password */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1.5">
+                  New Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showNewPassword ? 'text' : 'password'}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-gray-800/50 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                    placeholder="Enter new password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-yellow-400 transition-colors"
+                  >
+                    {showNewPassword ? (
+                      <EyeSlashIcon className="w-5 h-5" />
+                    ) : (
+                      <EyeIcon className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Confirm New Password */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1.5">
+                  Confirm New Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-gray-800/50 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                    placeholder="Confirm new password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-yellow-400 transition-colors"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeSlashIcon className="w-5 h-5" />
+                    ) : (
+                      <EyeIcon className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Password Requirements */}
+              <div className="text-xs text-gray-500 space-y-1 bg-gray-800/30 rounded-lg p-3">
+                <p className="text-gray-400 font-medium mb-1">Password must contain:</p>
+                <ul className="list-disc list-inside pl-2 space-y-0.5">
+                  <li className={newPassword.length >= 8 ? 'text-green-400' : 'text-gray-500'}>
+                    At least 8 characters
+                  </li>
+                  <li className={/[A-Z]/.test(newPassword) ? 'text-green-400' : 'text-gray-500'}>
+                    One uppercase letter
+                  </li>
+                  <li className={/[a-z]/.test(newPassword) ? 'text-green-400' : 'text-gray-500'}>
+                    One lowercase letter
+                  </li>
+                  <li className={/[0-9]/.test(newPassword) ? 'text-green-400' : 'text-gray-500'}>
+                    One number
+                  </li>
+                  <li className={/[!@#$%^&*(),.?":{}|<>]/.test(newPassword) ? 'text-green-400' : 'text-gray-500'}>
+                    One special character
+                  </li>
+                </ul>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3 pt-2">
+                <Button
+                  type="button"
+                  variant="glass-grey"
+                  onClick={() => setIsPasswordModalOpen(false)}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="glass-yellow"
+                  isLoading={isLoading}
+                  className="flex-1"
+                >
+                  Update Password
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Logout Confirmation Modal */}
+      <Modal
+        isOpen={showLogoutModal}
+        onClose={() => !isLoggingOut && setShowLogoutModal(false)}
+        title="Confirm Logout"
+        size="sm"
+        closeOnOverlayClick={!isLoggingOut}
+        className="!bg-gray-900 border border-gray-800 [&_h3]:text-white [&>div:first-child]:border-gray-800"
+      >
+        <p className="text-gray-300 text-sm mb-6">
+          Are you sure you want to log out?
+        </p>
+        
+        <div className="grid grid-cols-2 gap-4 mt-2">
+          <Button
+            type="button"
+            variant="glass-grey"
+            onClick={() => setShowLogoutModal(false)}
+            disabled={isLoggingOut}
+            className="w-full justify-center"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="glass-red"
+            onClick={handleConfirmLogout}
+            isLoading={isLoggingOut}
+            className="w-full justify-center"
+          >
+            Confirm Logout
+          </Button>
+        </div>
+
+      </Modal>
+    </>
+  );
 };
 
-// ✅ DEFAULT EXPORT
-export default api;
+export default ProfileCard;
+</file>
+
+<file path="src/components/lost-items/LostItemCard.tsx">
+// src/components/lost-items/LostItemCard.tsx
+import React from 'react';
+import type { LostItem } from '../../api/lost-items';
+import { Badge } from '../common/Badge';
+import { Button } from '../common/Button';
+import { useNavigate } from 'react-router-dom';
+import { CalendarIcon, UserIcon, PhoneIcon, MapPinIcon } from '@heroicons/react/24/outline'; //newly added MapPinIcon as of December 10, 2026
+import { formatDate } from '../../lib/date';
+
+interface LostItemCardProps {
+  item: LostItem;
+  onCancel?: (id: number) => void;
+  showActions?: boolean;
+}
+
+export const LostItemCard: React.FC<LostItemCardProps> = ({
+  item,
+  onCancel,
+  showActions = true,
+}) => {
+  const navigate = useNavigate();
+
+  const getStatusBadge = () => {
+    if (item.isDone) return <Badge variant="success">Found ✓</Badge>;
+    if (item.isExpired) return <Badge variant="warning">Expired</Badge>;
+    return <Badge variant="info">Active</Badge>;
+  };
+
+  const statusColors = {
+    'Active': 'text-green-400 bg-green-500/10 border-green-500/20',
+    'Found ✓': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+    'Expired': 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
+  };
+
+  const statusColor = item.isDone ? 'Found ✓' : item.isExpired ? 'Expired' : 'Active';
+
+  // ✅ Check if description is long enough to need truncation
+  const isLongDescription = item.itemDescription.length > 60;
+
+  return (
+    <div className="bg-gray-900/40 backdrop-blur-sm rounded-xl border border-gray-800 overflow-hidden hover:border-gray-600 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl flex flex-col h-full">
+      {/* Image Section - Fixed height */}
+      <div className="relative w-full h-44 rounded-t-xl overflow-hidden bg-gray-800/50 flex-shrink-0">
+        {item.filePath ? (
+          <img
+            src={item.filePath}
+            alt={item.itemDescription}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-gray-800/80 to-gray-900/80">
+            <svg
+              className="w-12 h-12 text-gray-600 mb-2"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+            <span className="text-sm font-medium text-gray-500 tracking-wider uppercase">No Image</span>
+          </div>
+        )}
+
+        {/* Status Badge - Top Right */}
+        <div className="absolute top-3 right-3">
+          <span className={`
+            inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border backdrop-blur-sm
+            ${statusColors[statusColor as keyof typeof statusColors] || 'text-gray-400 bg-gray-500/10 border-gray-500/20'}
+          `}>
+            {statusColor}
+          </span>
+        </div>
+      </div>
+
+      {/* Content Section - Flex column with flex-1 */}
+      <div className="p-4 flex flex-col flex-1">
+        {/* Title - With gradient fade for long text */}
+        <div className="relative mb-3">
+          <h3 className={`
+            text-center font-semibold text-white leading-snug break-words
+            ${isLongDescription ? 'line-clamp-3' : 'line-clamp-2'}
+          `} dangerouslySetInnerHTML={{__html: item.itemDescription}}>
+            {item.itemDescription}
+          </h3>
+          
+          {/* ✅ GRADIENT FADE OVERLAY - appears when text is long */}
+          {isLongDescription && (
+            <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-gray-900/80 via-gray-900/40 to-transparent pointer-events-none" />
+          )}
+        </div>
+
+        {/* Details - Takes remaining space */}
+        <div className="space-y-2 flex-1">
+          <div className="flex items-center justify-center gap-2 text-sm text-gray-400">
+            <CalendarIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
+            <span className="text-xs">Reported: {formatDate(item.dateReported)}</span>
+          </div>
+
+          {item.location && (
+            <div className="flex items-center justify-center gap-1.5 text-sm text-gray-400">
+              <MapPinIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
+              <span className="text-xs truncate max-w-[220px]">{item.location}</span>
+            </div>
+          )}
+
+          {item.userId && (
+            <div className="flex items-center justify-center text-sm text-gray-400">
+              <span className="text-xs bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/20">
+                User #{item.userId}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Actions - Fixed at bottom */}
+        {showActions && (
+          <div className="mt-4 pt-3 border-t border-gray-800/60 flex flex-wrap gap-2 flex-shrink-0">
+            <Button
+              variant="glass-grey"
+              size="sm"
+              onClick={() => navigate(`/lost-items/${item.id}`)}
+              className="flex-1 min-w-[70px] text-xs"
+            >
+              View Details
+            </Button>
+            {!item.isDone && !item.isExpired && onCancel && (
+              <Button
+                variant="glass-red"
+                size="sm"
+                onClick={() => onCancel(item.id)}
+                className="flex-1 min-w-[70px] text-xs"
+              >
+                Cancel Report
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default LostItemCard;
+</file>
+
+<file path="src/components/lost-items/LostItemDetails.tsx">
+// src/components/lost-items/LostItemDetails.tsx
+import React from 'react';
+import type { LostItem } from '../../api/lost-items';
+import { Button } from '../common/Button';
+import { useNavigate } from 'react-router-dom';
+import { formatDateWithTime, formatRelativeTime } from '../../lib/date';
+import {
+  CalendarIcon,
+  UserIcon,
+  PhoneIcon,
+  ClockIcon,
+  ArrowLeftIcon,
+  CheckCircleIcon,
+  UserCircleIcon,
+  MapPinIcon
+} from '@heroicons/react/24/outline'; //newly added MapPinIcon as of December 10, 2026
+
+interface LostItemDetailsProps {
+  item: LostItem;
+  onCancel?: (id: number) => void;
+  showActions?: boolean;
+}
+
+export const LostItemDetails: React.FC<LostItemDetailsProps> = ({
+  item,
+  onCancel,
+  showActions = true,
+}) => {
+  const navigate = useNavigate();
+
+  /**
+   * Determines the appropriate status badge based on item state
+   * Returns glass-green or solid green variant based on image presence
+   */
+  const getStatusBadge = (hasImage: boolean): React.ReactNode => {
+    const baseClasses = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border';
+
+    const getBadgeClasses = (status: string): string => {
+      if (hasImage) {
+        switch (status) {
+          case 'Active':
+            return `${baseClasses} text-green-300 bg-green-700/80 border-green-500/60 shadow-lg shadow-green-500/30`;
+          case 'Found ✓':
+            return `${baseClasses} text-emerald-300 bg-emerald-700/80 border-emerald-500/60 shadow-lg shadow-emerald-500/30`;
+          case 'Cold Case':
+            return `${baseClasses} text-yellow-300 bg-yellow-700/80 border-yellow-500/60 shadow-lg shadow-yellow-500/30`;
+          default:
+            return `${baseClasses} text-gray-300 bg-gray-700/80 border-gray-500/60 shadow-lg shadow-gray-500/30`;
+        }
+      } else {
+        switch (status) {
+          case 'Active':
+            return `${baseClasses} text-green-400 bg-green-500/10 border-green-500/20`;
+          case 'Found ✓':
+            return `${baseClasses} text-emerald-400 bg-emerald-500/10 border-emerald-500/20`;
+          case 'Cold Case':
+            return `${baseClasses} text-yellow-400 bg-yellow-500/10 border-yellow-500/20`;
+          default:
+            return `${baseClasses} text-gray-400 bg-gray-500/10 border-gray-500/20`;
+        }
+      }
+    };
+
+    let status = 'Active';
+    if (item.isDone) status = 'Found ✓';
+    else if (item.isExpired) status = 'Cold Case';
+
+    return <span className={getBadgeClasses(status)}>{status}</span>;
+  };
+
+  /**
+   * Renders the user badge with proper styling
+   */
+  const getUserBadge = (hasImage: boolean): React.ReactNode => {
+    if (!item.userId) return null;
+
+    const baseClasses = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border';
+
+    const classes = hasImage
+      ? `${baseClasses} text-white bg-blue-600/80 border-blue-400/60 shadow-lg shadow-blue-500/30`
+      : `${baseClasses} text-blue-400 bg-blue-500/10 border-blue-500/20`;
+
+    return (
+      <span className={classes}>
+        <UserCircleIcon className="w-3 h-3 mr-1" />
+        User Reported
+      </span>
+    );
+  };
+
+  const renderActions = (): React.ReactNode => {
+    if (!showActions || item.isDone || item.isExpired) return null;
+
+    return (
+      <div className="mt-6 pt-6 border-t border-gray-800">
+        <div className="flex flex-wrap gap-3">
+          {onCancel && (
+            <Button variant="glass-red" onClick={() => onCancel(item.id)} fullWidth>
+              Cancel Report
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderResolvedIndicator = (): React.ReactNode => {
+    if (!item.isDone) return null;
+
+    return (
+      <div className="mt-6 pt-6 border-t border-gray-800">
+        <div className="relative overflow-hidden bg-gradient-to-r from-green-500/10 to-emerald-500/5 border border-green-500/30 rounded-xl p-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center flex-shrink-0">
+              <span className="text-xl">🎉</span>
+            </div>
+            <div>
+              <p className="font-medium text-green-400">Item Has Been Found!</p>
+              <p className="text-sm text-gray-400">
+                Great news! Your lost item has been found. Please visit the SSO office to claim it.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderExpiredIndicator = (): React.ReactNode => {
+    if (!item.isExpired || item.isDone) return null;
+
+    return (
+      <div className="mt-6 pt-6 border-t border-gray-800">
+        <div className="relative overflow-hidden bg-gradient-to-r from-yellow-500/10 to-orange-500/5 border border-yellow-500/30 rounded-xl p-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-yellow-500/20 border border-yellow-500/30 flex items-center justify-center flex-shrink-0">
+              <span className="text-xl">⏰</span>
+            </div>
+            <div>
+              <p className="font-medium text-yellow-400">Item Moved to Cold Case</p>
+              <p className="text-sm text-gray-400">
+                This item has been moved to cold case after a set number of days not being found. It is no longer actively tracked.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const hasImage = !!item.filePath;
+  const statusLabel = item.isDone ? 'Found ✓' : item.isExpired ? 'Cold Case' : 'Active';
+
+  return (
+    <div className="bg-gray-900/50 backdrop-blur-sm rounded-xl border border-gray-800 overflow-hidden">
+      <div className="p-6">
+        {/* Header with back button */}
+        <div className="flex items-center gap-3 mb-6">
+          <Button
+            variant="glass-grey"
+            size="sm"
+            onClick={() => navigate('/my-lost-items')}
+            aria-label="Return to lost items list"
+            className="!px-3"
+          >
+            <ArrowLeftIcon className="w-4 h-4" />
+          </Button>
+          <h2 className="text-lg font-semibold text-white">Lost Item Details</h2>
+        </div>
+
+        {/* Image - Full width at top */}
+        <div className="mb-5">
+          {hasImage ? (
+            <div className="relative w-full h-64 rounded-xl overflow-hidden bg-gray-800/50 border border-gray-700">
+              <img
+                src={item.filePath ?? ''}
+                alt={`Item: ${item.itemDescription}`}
+                className="w-full h-full object-cover"
+                loading="lazy"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).style.display = 'none';
+                }}
+              />
+              <div className="absolute bottom-3 left-3 flex flex-wrap gap-2">
+                {getStatusBadge(true)}
+                {getUserBadge(true)}
+              </div>
+            </div>
+          ) : (
+            <div className="relative w-full h-64 rounded-xl bg-gradient-to-br from-gray-800/80 to-gray-900/80 border border-gray-700 flex flex-col items-center justify-center">
+              <div className="text-6xl mb-3 opacity-50">📷</div>
+              <p className="text-sm text-gray-500">No Image Available</p>
+              <div className="absolute bottom-3 left-3 flex flex-wrap gap-2">
+                {getStatusBadge(false)}
+                {getUserBadge(false)}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Item Title - CENTERED */}
+        <h3 className="text-xl font-bold text-white mb-4 text-center">
+          {item.itemDescription}
+        </h3>
+
+        {item.location && (
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/30 border border-gray-700/50 mb-3">
+            <div className="w-9 h-9 rounded-lg bg-gray-800/50 border border-gray-700/50 flex items-center justify-center text-gray-400 flex-shrink-0">
+              <MapPinIcon className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">Last Known Location</p>
+              <p className="text-sm text-white font-medium break-words">{item.location}</p>
+            </div>
+          </div>
+        )}
+
+        {/* 2x2 Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
+          {/* TOP LEFT */}
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/30 border border-gray-700/50">
+            <div className="w-9 h-9 rounded-lg bg-gray-800/50 border border-gray-700/50 flex items-center justify-center text-gray-400 flex-shrink-0">
+              <UserIcon className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">Reported By</p>
+              <p className="text-sm text-white font-medium truncate">{item.reportedBy}</p>
+            </div>
+          </div>
+
+          {/* TOP RIGHT */}
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/30 border border-gray-700/50">
+            <div className="w-9 h-9 rounded-lg bg-gray-800/50 border border-gray-700/50 flex items-center justify-center text-gray-400 flex-shrink-0">
+              <PhoneIcon className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">Contact Number</p>
+              <p className="text-sm text-white font-medium truncate">{item.contactNumber}</p>
+            </div>
+          </div>
+
+          {/* BOTTOM LEFT */}
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/30 border border-gray-700/50">
+            <div className="w-9 h-9 rounded-lg bg-gray-800/50 border border-gray-700/50 flex items-center justify-center text-gray-400 flex-shrink-0">
+              <ClockIcon className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">Last Updated</p>
+              <p className="text-sm text-white font-medium truncate">{formatRelativeTime(item.updatedAt)}</p>
+            </div>
+          </div>
+
+          {/* BOTTOM RIGHT */}
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/30 border border-gray-700/50">
+            <div className="w-9 h-9 rounded-lg bg-gray-800/50 border border-gray-700/50 flex items-center justify-center text-gray-400 flex-shrink-0">
+              <CalendarIcon className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-gray-500 font-medium uppercase tracking-wider">Date Reported</p>
+              <p className="text-sm text-white font-medium truncate">{formatDateWithTime(item.dateReported)}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* System Metadata */}
+        <div className="flex items-center justify-center gap-4 text-xs text-gray-500 bg-gray-800/20 rounded-lg border border-gray-700/50 px-4 py-2.5">
+          <span>
+            Created <span className="text-gray-400">{formatRelativeTime(item.createdAt)}</span>
+          </span>
+          <span className="text-gray-700">•</span>
+          <span>
+            Status <span className="text-gray-400">{statusLabel}</span>
+          </span>
+          {item.userId && (
+            <>
+              <span className="text-gray-700">•</span>
+              <span>
+                User <span className="text-gray-400">#{item.userId}</span>
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Actions */}
+        {renderActions()}
+
+        {/* Resolved Indicator */}
+        {renderResolvedIndicator()}
+
+        {/* Expired Indicator */}
+        {renderExpiredIndicator()}
+      </div>
+    </div>
+  );
+};
+
+export default LostItemDetails;
 </file>
 
 <file path="src/components/layout/DashboardLayout.tsx">
-// // src/components/layout/DashboardLayout.tsx
-// import React, { useState, useEffect } from 'react';
-// import { Outlet, useNavigate } from 'react-router-dom';
-// import { Header } from './Header';
-// import { Footer } from './Footer';
-// import { Navigation } from './Navigation';
-// import {Button} from './../common/Button';
-// import { 
-//   XMarkIcon,
-//   ArrowRightOnRectangleIcon
-// } from '@heroicons/react/24/outline';
-// import { useAuth } from '../../context/AuthContext';
-
-// export const DashboardLayout: React.FC = () => {
-//   const [sidebarOpen, setSidebarOpen] = useState(false);
-//   const { user, logout } = useAuth();
-//   const navigate = useNavigate();
-
-//   // Close sidebar on escape key
-//   useEffect(() => {
-//     const handleEscape = (e: KeyboardEvent) => {
-//       if (e.key === 'Escape' && sidebarOpen) {
-//         setSidebarOpen(false);
-//       }
-//     };
-//     window.addEventListener('keydown', handleEscape);
-//     return () => window.removeEventListener('keydown', handleEscape);
-//   }, [sidebarOpen]);
-
-//   // Prevent body scroll when sidebar is open on mobile
-//   useEffect(() => {
-//     if (sidebarOpen) {
-//       document.body.style.overflow = 'hidden';
-//     } else {
-//       document.body.style.overflow = 'unset';
-//     }
-//     return () => {
-//       document.body.style.overflow = 'unset';
-//     };
-//   }, [sidebarOpen]);
-
-//   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
-//   const closeSidebar = () => setSidebarOpen(false);
-
-//   const handleLogout = async () => {
-//     await logout();
-//     navigate('/login');
-//   };
-
-//   return (
-//     <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 via-gray-800 to-black">
-//       <Header onMenuToggle={toggleSidebar} />
-
-//       <div className="flex flex-1 overflow-hidden">
-//         {/* Mobile Sidebar Overlay */}
-//         {sidebarOpen && (
-//           <div 
-//             className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden animate-fade-in"
-//             onClick={closeSidebar}
-//           />
-//         )}
-
-//         {/* Sidebar */}
-//         <aside className={`
-//           fixed md:sticky top-0 z-40 h-screen w-72 bg-gray-900/95 backdrop-blur-sm border-r border-gray-800
-//           transition-transform duration-300 ease-in-out
-//           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-//           flex flex-col shadow-2xl
-//         `}>
-//           {/* ✅ NO HEADER AT ALL - Just the close button floating */}
-//           {/* Mobile Close Button - Floating in top-right corner */}
-//           <Button
-//             onClick={closeSidebar}
-//             className="md:hidden absolute top-4 right-4 z-50 p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-all"
-//             aria-label="Close menu"
-//             variant="glass-grey"
-//           >
-//             <XMarkIcon className="w-6 h-6" />
-//           </Button>
-
-//           {/* Navigation - Full height with padding for close button */}
-//           <div className="flex-1 overflow-y-auto pt-4 px-3 pb-3">
-//             <Navigation onItemClick={closeSidebar} />
-//           </div>
-
-//           {/* Sidebar Footer - User info with logout */}
-//           <div className="p-4 border-t border-gray-800">
-//             <div className="flex items-center gap-3 text-sm">
-//               <div className="w-10 h-10 bg-gradient-to-br from-green-500/20 to-blue-500/20 rounded-full flex items-center justify-center border border-green-500/30 flex-shrink-0">
-//                 <span className="text-green-400 font-semibold text-sm">
-//                   {user?.fullName?.charAt(0)?.toUpperCase() || 'U'}
-//                 </span>
-//               </div>
-//               <div className="flex-1 min-w-0">
-//                 <p className="text-white text-sm font-medium truncate">
-//                   {user?.fullName || 'User'}
-//                 </p>
-//                 <p className="text-gray-500 text-xs truncate">
-//                   {user?.email || 'user@email.com'}
-//                 </p>
-//               </div>
-//               <button
-//                 onClick={handleLogout}
-//                 className="p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-all flex-shrink-0"
-//                 title="Logout"
-//               >
-//                 <ArrowRightOnRectangleIcon className="w-4 h-4" />
-//               </button>
-//             </div>
-//           </div>
-//         </aside>
-
-//         {/* Main Content */}
-//         <main className="flex-1 overflow-y-auto p-4 md:p-6">
-//           <div className="max-w-6xl mx-auto">
-//             <Outlet />
-//           </div>
-//         </main>
-//       </div>
-
-//       <Footer />
-//     </div>
-//   );
-// };
-
-
-
-
-
-
-
-
-
-// export default DashboardLayout;
-// src/components/layout/DashboardLayout.tsx
-// import React, { useState, useEffect } from 'react'; 
-// import { Outlet, useNavigate } from 'react-router-dom';
-// import { Header } from './Header';
-// import { Footer } from './Footer';
-// import { Navigation } from './Navigation';
-// import {Button} from './../common/Button';
-// import { 
-//   XMarkIcon,
-//   ArrowRightOnRectangleIcon
-// } from '@heroicons/react/24/outline';
-// import { useAuth } from '../../context/AuthContext';
-
-// export const DashboardLayout: React.FC = () => {
-//   const [sidebarOpen, setSidebarOpen] = useState(false);
-//   const { user, logout } = useAuth();
-//   const navigate = useNavigate();
-
-//   // Close sidebar on escape key
-//   useEffect(() => {
-//     const handleEscape = (e: KeyboardEvent) => {
-//       if (e.key === 'Escape' && sidebarOpen) {
-//         setSidebarOpen(false);
-//       }
-//     };
-//     window.addEventListener('keydown', handleEscape);
-//     return () => window.removeEventListener('keydown', handleEscape);
-//   }, [sidebarOpen]);
-
-//   // Prevent body scroll when sidebar is open on mobile
-//   useEffect(() => {
-//     if (sidebarOpen) {
-//       document.body.style.overflow = 'hidden';
-//     } else {
-//       document.body.style.overflow = 'unset';
-//     }
-//     return () => {
-//       document.body.style.overflow = 'unset';
-//     };
-//   }, [sidebarOpen]);
-
-//   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
-//   const closeSidebar = () => setSidebarOpen(false);
-
-//   const handleLogout = async () => {
-//     await logout();
-//     navigate('/login');
-//   };
-
-//   return (
-//     <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 via-gray-800 to-black">
-//       <Header onMenuToggle={toggleSidebar} />
-
-//       <div className="flex flex-1 overflow-hidden">
-//         {/* Mobile Sidebar Overlay */}
-//         {sidebarOpen && (
-//           <div 
-//             className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden animate-fade-in"
-//             onClick={closeSidebar}
-//           />
-//         )}
-
-//         {/* Sidebar */}
-//         <aside className={`
-//           fixed md:sticky top-0 z-40 h-screen w-72 bg-gray-900/95 backdrop-blur-sm border-r border-gray-800
-//           transition-transform duration-300 ease-in-out
-//           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-//           flex flex-col shadow-2xl
-//           md:h-[calc(100vh-4rem)]
-//         `}>
-//           {/* Mobile Close Button - Floating in top-right corner */}
-//           <Button
-//             onClick={closeSidebar}
-//             className="md:hidden absolute top-4 right-4 z-50 p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-all"
-//             aria-label="Close menu"
-//             variant="glass-grey"
-//           >
-//             <XMarkIcon className="w-6 h-6" />
-//           </Button>
-
-//           {/* Navigation - Scrollable area */}
-//           <div className="flex-1 min-h-0 overflow-y-auto pt-4 px-3 pb-3">
-//             <Navigation onItemClick={closeSidebar} />
-//           </div>
-
-//           {/* Sidebar Footer - Fixed at bottom, never scrolls */}
-//           <div className="flex-shrink-0 p-4 border-t border-gray-800">
-//             <div className="flex items-center gap-3 text-sm">
-//               <div className="w-10 h-10 bg-gradient-to-br from-green-500/20 to-blue-500/20 rounded-full flex items-center justify-center border border-green-500/30 flex-shrink-0">
-//                 <span className="text-green-400 font-semibold text-sm">
-//                   {user?.fullName?.charAt(0)?.toUpperCase() || 'U'}
-//                 </span>
-//               </div>
-//               <div className="flex-1 min-w-0">
-//                 <p className="text-white text-sm font-medium truncate">
-//                   {user?.fullName || 'User'}
-//                 </p>
-//                 <p className="text-gray-500 text-xs truncate">
-//                   {user?.email || 'user@email.com'}
-//                 </p>
-//               </div>
-//               <button
-//                 onClick={handleLogout}
-//                 className="p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-all flex-shrink-0"
-//                 title="Logout"
-//               >
-//                 <ArrowRightOnRectangleIcon className="w-4 h-4" />
-//               </button>
-//             </div>
-//           </div>
-//         </aside>
-
-//         {/* Main Content */}
-//         <main className="flex-1 overflow-y-auto p-4 md:p-6">
-//           <div className="max-w-6xl mx-auto">
-//             <Outlet />
-//           </div>
-//         </main>
-//       </div>
-
-//       <Footer />
-//     </div>
-//   );
-// };
-
-// export default DashboardLayout;
-
-// src/components/layout/DashboardLayout.tsx
-// src/components/layout/DashboardLayout.tsx
-// src/components/layout/DashboardLayout.tsx
-// src/components/layout/DashboardLayout.tsx
-// import React, { useState, useEffect } from 'react';
-// import { Outlet, useNavigate } from 'react-router-dom';
-// import { Header } from './Header';
-// import { Footer } from './Footer';
-// import { Navigation } from './Navigation';
-// import { Button } from './../common/Button';
-// import { XMarkIcon, ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
-// import { useAuth } from '../../context/AuthContext';
-
-// export const DashboardLayout: React.FC = () => {
-//   const [sidebarOpen, setSidebarOpen] = useState(false);
-//   const { user, logout } = useAuth();
-//   const navigate = useNavigate();
-
-//   useEffect(() => {
-//     const handleEscape = (e: KeyboardEvent) => {
-//       if (e.key === 'Escape' && sidebarOpen) setSidebarOpen(false);
-//     };
-//     window.addEventListener('keydown', handleEscape);
-//     return () => window.removeEventListener('keydown', handleEscape);
-//   }, [sidebarOpen]);
-
-//   useEffect(() => {
-//     document.body.style.overflow = sidebarOpen ? 'hidden' : 'unset';
-//     return () => {
-//       document.body.style.overflow = 'unset';
-//     };
-//   }, [sidebarOpen]);
-
-//   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
-//   const closeSidebar = () => setSidebarOpen(false);
-
-//   const handleLogout = async () => {
-//     await logout();
-//     navigate('/login');
-//   };
-
-//   return (
-//     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-black">
-
-//       {/* ============ HEADER (fixed, z-50) ============ */}
-//       <Header onMenuToggle={toggleSidebar} />
-
-//       {/* ============ SIDEBAR — position: fixed on desktop ============ */}
-//       {/* Nothing can scroll this. Ever. */}
-//       <aside
-//         className={`
-//           fixed top-16 bottom-0 left-0 z-30 w-72
-//           bg-gray-900/95 backdrop-blur-sm border-r border-gray-800
-//           transition-transform duration-300 ease-in-out
-//           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-//           flex flex-col shadow-2xl
-//         `}
-//       >
-//         {/* Mobile close button */}
-//         <Button
-//           onClick={closeSidebar}
-//           className="md:hidden absolute top-4 right-4 z-50 p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-all"
-//           aria-label="Close menu"
-//           variant="glass-grey"
-//         >
-//           <XMarkIcon className="w-6 h-6" />
-//         </Button>
-
-//         {/* Nav list — only this scrolls if it's too tall */}
-//         <div className="flex-1 min-h-0 overflow-y-auto pt-4 px-3 pb-3">
-//           <Navigation onItemClick={closeSidebar} />
-//         </div>
-
-//         {/* Sidebar footer — pinned to bottom of fixed sidebar */}
-//         <div className="flex-shrink-0 p-4 border-t border-gray-800">
-//           <div className="flex items-center gap-3 text-sm">
-//             <div className="w-10 h-10 bg-gradient-to-br from-green-500/20 to-blue-500/20 rounded-full flex items-center justify-center border border-green-500/30 flex-shrink-0">
-//               <span className="text-green-400 font-semibold text-sm">
-//                 {user?.fullName?.charAt(0)?.toUpperCase() || 'U'}
-//               </span>
-//             </div>
-//             <div className="flex-1 min-w-0">
-//               <p className="text-white text-sm font-medium truncate">
-//                 {user?.fullName || 'User'}
-//               </p>
-//               <p className="text-gray-500 text-xs truncate">
-//                 {user?.email || 'user@email.com'}
-//               </p>
-//             </div>
-//             <button
-//               onClick={handleLogout}
-//               className="p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-all flex-shrink-0"
-//               title="Logout"
-//             >
-//               <ArrowRightOnRectangleIcon className="w-4 h-4" />
-//             </button>
-//           </div>
-//         </div>
-//       </aside>
-
-//       {/* Mobile overlay (only shows on mobile when drawer is open) */}
-//       {sidebarOpen && (
-//         <div
-//           className="fixed inset-0 z-20 bg-black/60 backdrop-blur-sm md:hidden"
-//           onClick={closeSidebar}
-//         />
-//       )}
-
-//       {/* ============ MAIN CONTENT ============ */}
-//       {/* ml-72 on desktop so it doesn't sit under the fixed sidebar. */}
-//       {/* mt-16 so it doesn't sit under the fixed header. */}
-//       <main className="md:ml-72 pt-16">
-//         <div className="p-4 md:p-6">
-//           <div className="max-w-6xl mx-auto">
-//             <Outlet />
-//           </div>
-//         </div>
-//         <Footer />
-//       </main>
-//     </div>
-//   );
-// };
-
-// export default DashboardLayout;
-// src/components/layout/DashboardLayout.tsx
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { Header } from './Header';
@@ -8255,11 +8452,16 @@ import { Navigation } from './Navigation';
 import { Button } from './../common/Button';
 import { XMarkIcon, ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../hooks/useToast';
+import { Modal } from './../common/Modal';
 
 export const DashboardLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const { showToast } = useToast();
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
@@ -8279,9 +8481,16 @@ export const DashboardLayout: React.FC = () => {
   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
   const closeSidebar = () => setSidebarOpen(false);
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      setShowLogoutModal(false);
+      showToast('Logged out successfully', 'success');
+      navigate('/login');
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   return (
@@ -8330,7 +8539,7 @@ export const DashboardLayout: React.FC = () => {
               </p>
             </div>
             <button
-              onClick={handleLogout}
+              onClick={() => setShowLogoutModal(true)}
               className="p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-all flex-shrink-0"
               title="Logout"
             >
@@ -8363,6 +8572,42 @@ export const DashboardLayout: React.FC = () => {
       <div className="md:ml-72">
         <Footer />
       </div>
+
+      {/* Logout Confirmation Modal */}
+      <Modal
+        isOpen={showLogoutModal}
+        onClose={() => !isLoggingOut && setShowLogoutModal(false)}
+        title="Confirm Logout"
+        size="sm"
+        closeOnOverlayClick={!isLoggingOut}
+        className="!bg-gray-900 border border-gray-800 [&_h3]:text-white [&>div:first-child]:border-gray-800"
+      >
+        <p className="text-gray-300 text-sm mb-6">
+          Are you sure you want to log out?
+        </p>
+        
+        <div className="grid grid-cols-2 gap-4 mt-2">
+          <Button
+            type="button"
+            variant="glass-grey"
+            onClick={() => setShowLogoutModal(false)}
+            disabled={isLoggingOut}
+            className="w-full justify-center"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="glass-red"
+            onClick={handleConfirmLogout}
+            isLoading={isLoggingOut}
+            className="w-full justify-center"
+          >
+            Confirm Logout
+          </Button>
+        </div>
+
+      </Modal>
     </div>
   );
 };
@@ -10200,7 +10445,7 @@ export const RegisterForm = () => {
             isRateLimited={isRateLimited}
             countdown={rateLimitCountdown}
             resourceType="registration"
-            onDismiss={resetRateLimit}
+            // onDismiss={resetRateLimit}
             className="mb-4"
           />
 
@@ -10321,26 +10566,26 @@ export const RegisterForm = () => {
                     {renderPasswordCheck('One number', passwordChecks.number)}
                     {renderPasswordCheck('One special character', passwordChecks.special)}
                   </ul>
-                  {isPasswordValid && (
+                  {/* {isPasswordValid && (
                     <p className="text-xs text-green-400 mt-1.5 flex items-center gap-1">
                       <CheckIcon className="w-3.5 h-3.5" />
                       Strong password! ✓
                     </p>
-                  )}
+                  )} */}
                 </div>
               )}
             
               {/* Show a backend password error (e.g. "Password is too common") as an
     extra line under the checklist. Safe because validators only produce
     complexity messages the checklist doesn't cover. */}
-{isFieldActive('password') &&
+{/* {isFieldActive('password') &&
   fieldErrors.password &&
   !isPasswordValid && (
     <p className="mt-1.5 text-xs text-red-400 flex items-center gap-1">
       <ExclamationCircleIcon className="w-3.5 h-3.5 flex-shrink-0" />
       {fieldErrors.password}
     </p>
-  )}
+  )} */}
               
             </div>
 

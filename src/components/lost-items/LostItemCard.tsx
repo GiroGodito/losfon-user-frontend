@@ -84,7 +84,7 @@ export const LostItemCard: React.FC<LostItemCardProps> = ({
           <h3 className={`
             text-center font-semibold text-white leading-snug break-words
             ${isLongDescription ? 'line-clamp-3' : 'line-clamp-2'}
-          `}>
+          `} dangerouslySetInnerHTML={{__html: item.itemDescription}}>
             {item.itemDescription}
           </h3>
           
