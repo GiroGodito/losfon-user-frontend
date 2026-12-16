@@ -84,10 +84,8 @@ export const LostItemCard: React.FC<LostItemCardProps> = ({
           <h3 className={`
             text-center font-semibold text-white leading-snug break-words
             ${isLongDescription ? 'line-clamp-3' : 'line-clamp-2'}
-          `} dangerouslySetInnerHTML={{__html: item.itemDescription}}>
-            {item.itemDescription}
-          </h3>
-          
+          `} dangerouslySetInnerHTML={{__html: item.itemDescription}}/>
+             
           {/* ✅ GRADIENT FADE OVERLAY - appears when text is long */}
           {isLongDescription && (
             <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-gray-900/80 via-gray-900/40 to-transparent pointer-events-none" />
