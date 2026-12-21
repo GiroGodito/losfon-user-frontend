@@ -354,7 +354,6 @@ export const LoginForm = () => {
     try {
       await login(email, password);
       console.log('✅ Login successful, navigating to dashboard');
-      showToast('Welcome back! 👋', 'success');
       navigate('/dashboard');
     } catch (error: any) {
       console.error('❌ Login error in form:', error);
