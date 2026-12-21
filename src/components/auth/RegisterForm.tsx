@@ -474,17 +474,17 @@ export const RegisterForm = () => {
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-950 via-gray-900 to-black p-4">
         <div className="w-full max-w-md">
           <div className="bg-gray-900/50 backdrop-blur-sm rounded-2xl shadow-2xl border border-gray-800 p-8 text-center">
-            <div className="w-16 h-16 bg-green-500/10 border border-green-500/20 rounded-2xl flex items-center justify-center mx-auto mb-5">
+            <div className="w-16 h-16 bg-green-500/10 border border-green-500/20 rounded-2xl flex items-center justify-center mx-auto mb-6">
               <EnvelopeIcon className="w-8 h-8 text-green-400" />
             </div>
 
-            <h1 className="text-base font-semibold text-white mb-1.5">Check your email</h1>
-            <p className="text-gray-400 text-sm mb-6 leading-relaxed">
+            <h2 className="text-lg font-semibold text-white mb-3">Check your email</h2>
+            <p className="text-gray-400 text-sm mb-7 leading-relaxed">
               We sent a verification link to your email address. Click the link to verify your
               account and go straight to your dashboard.
             </p>
 
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               <Button
                 type="button"
                 variant="glass-green"
@@ -504,7 +504,7 @@ export const RegisterForm = () => {
               </Link>
             </div>
 
-            <p className="text-xs text-gray-500 mt-5">
+            <p className="text-xs text-gray-500 mt-6 leading-relaxed">
               Didn&apos;t see it? Check your spam or promotions folder.
             </p>
           </div>

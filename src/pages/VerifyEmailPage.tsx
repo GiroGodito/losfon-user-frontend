@@ -49,25 +49,25 @@ export const VerifyEmailPage: React.FC = () => {
 
           {status === 'verifying' && (
             <>
-              <div className="w-10 h-10 border-4 border-green-500/30 border-t-green-400 rounded-full animate-spin mx-auto mb-4" />
-              <h1 className="text-base font-semibold text-white mb-1.5">Verifying Email</h1>
-              <p className="text-gray-400 text-sm">{message}</p>
+              <div className="w-10 h-10 border-4 border-green-500/30 border-t-green-400 rounded-full animate-spin mx-auto mb-5" />
+              <h2 className="text-lg font-semibold text-white mb-2.5">Verifying Email</h2>
+              <p className="text-gray-400 text-sm leading-relaxed">{message}</p>
             </>
           )}
 
           {status === 'success' && (
             <>
-              <CheckCircleIcon className="w-12 h-12 text-green-400 mx-auto mb-4" />
-              <h1 className="text-base font-semibold text-white mb-1.5">Email Verified</h1>
-              <p className="text-gray-400 text-sm">{message}</p>
+              <CheckCircleIcon className="w-12 h-12 text-green-400 mx-auto mb-5" />
+              <h2 className="text-lg font-semibold text-white mb-2.5">Email Verified</h2>
+              <p className="text-gray-400 text-sm leading-relaxed">{message}</p>
             </>
           )}
 
           {status === 'error' && (
             <>
-              <ExclamationCircleIcon className="w-12 h-12 text-red-400 mx-auto mb-4" />
-              <h1 className="text-base font-semibold text-white mb-1.5">Verification Failed</h1>
-              <p className="text-gray-400 text-sm mb-6">{message}</p>
+              <ExclamationCircleIcon className="w-12 h-12 text-red-400 mx-auto mb-5" />
+              <h2 className="text-lg font-semibold text-white mb-2.5">Verification Failed</h2>
+              <p className="text-gray-400 text-sm mb-7 leading-relaxed">{message}</p>
               <Link
                 to="/login"
                 className="inline-block w-full py-3 px-4 rounded-xl bg-green-500/20 border border-green-500/30 text-green-400 hover:bg-green-500/30 transition-colors text-sm font-semibold"
