@@ -45,6 +45,14 @@ export interface ResetPasswordRequest {
   confirmPassword: string;
 }
 
+export interface VerifyEmailRequest {
+  token: string;
+}
+
+export interface ResendVerificationRequest {
+  email: string;
+}
+
 export const userAuthApi = {
   register: (data: UserRegisterRequest): Promise<AuthResponse> =>
     api.post<AuthResponse>('/user/UserAuth/register', data),
@@ -67,4 +75,10 @@ export const userAuthApi = {
 
   resetPassword: (data: ResetPasswordRequest): Promise<{ success: boolean; message: string }> =>
     api.post<{ success: boolean; message: string }>('/user/UserAuth/reset-password', data),
+
+  verifyEmail: (data: VerifyEmailRequest): Promise<AuthResponse> =>
+    api.post<AuthResponse>('/user/UserAuth/verify-email', data),
+
+  resendVerification: (data: ResendVerificationRequest): Promise<{ success: boolean; message: string }> =>
+    api.post<{ success: boolean; message: string }>('/user/UserAuth/resend-verification', data),
 };
