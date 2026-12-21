@@ -35,6 +35,16 @@ export interface ChangePasswordRequest {
   confirmNewPassword: string;
 }
 
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
 export const userAuthApi = {
   register: (data: UserRegisterRequest): Promise<AuthResponse> =>
     api.post<AuthResponse>('/user/UserAuth/register', data),
@@ -51,4 +61,10 @@ export const userAuthApi = {
   // ✅ ADD THIS
   changePassword: (data: ChangePasswordRequest): Promise<{ success: boolean; message: string }> =>
     api.post<{ success: boolean; message: string }>('/user/UserAuth/change-password', data),
+
+  forgotPassword: (data: ForgotPasswordRequest): Promise<{ success: boolean; message: string }> =>
+    api.post<{ success: boolean; message: string }>('/user/UserAuth/forgot-password', data),
+
+  resetPassword: (data: ResetPasswordRequest): Promise<{ success: boolean; message: string }> =>
+    api.post<{ success: boolean; message: string }>('/user/UserAuth/reset-password', data),
 };

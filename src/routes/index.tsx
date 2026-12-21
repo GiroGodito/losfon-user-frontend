@@ -2,8 +2,12 @@
 import { createBrowserRouter } from 'react-router-dom';
 import { ProtectedRoute } from '../components/common/ProtectedRoute';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
+
 import { LoginPage } from '../pages/LoginPage';
 import { RegisterPage } from '../pages/RegisterPage';
+import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
+import { ResetPasswordPage } from '../pages/ResetPasswordPage';
+
 import { DashboardPage } from '../pages/DashboardPage';
 import { MyLostItemsPage } from '../pages/MyLostItemsPage';
 import { MyClaimedItemsPage } from '../pages/MyClaimedItemsPage';
@@ -20,10 +24,21 @@ export const router = createBrowserRouter([
     path: '/login',
     element: <LoginPage />,
   },
+  
   {
     path: '/register',
     element: <RegisterPage />,
   },
+  {
+    path: '/forgot-password',
+    element: <ForgotPasswordPage />,
+  },
+  {
+    path: '/reset-password',
+    element: <ResetPasswordPage />,
+  },
+
+
   {
     element: <ProtectedRoute />,
     children: [
