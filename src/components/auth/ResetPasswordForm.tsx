@@ -62,7 +62,7 @@ export const ResetPasswordForm = () => {
               </p>
               <Link
                 to="/forgot-password"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-green-400 hover:text-green-300 transition-colors hover:underline underline-offset-2"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-green-400 hover:text-white transition-colors hover:underline underline-offset-2"
               >
                 Request a new reset link
               </Link>
@@ -124,7 +124,7 @@ export const ResetPasswordForm = () => {
               <div className="text-center pt-2">
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-green-400 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-white hover:underline underline-offset-2 transition-colors"
                 >
                   <ArrowLeftIcon className="w-4 h-4" />
                   Back to Sign In
