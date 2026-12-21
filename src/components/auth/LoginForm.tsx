@@ -454,6 +454,15 @@ export const LoginForm = () => {
               </button>
             </div>
 
+            <div className="flex justify-end">
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-green-400 hover:text-green-300 transition-colors hover:underline underline-offset-2"
+              >
+                Forgot password?
+              </Link>
+            </div>
+
             <Button
               type="submit"
               variant="glass-green"
