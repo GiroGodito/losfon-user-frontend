@@ -478,7 +478,7 @@ export const RegisterForm = () => {
               <EnvelopeIcon className="w-8 h-8 text-green-400" />
             </div>
 
-            <h1 className="text-xl font-semibold text-white mb-2">Check your email</h1>
+            <h1 className="text-base font-semibold text-white mb-1.5">Check your email</h1>
             <p className="text-gray-400 text-sm mb-6 leading-relaxed">
               We sent a verification link to your email address. Click the link to verify your
               account and go straight to your dashboard.

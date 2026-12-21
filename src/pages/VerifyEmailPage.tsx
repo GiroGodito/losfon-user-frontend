@@ -50,7 +50,7 @@ export const VerifyEmailPage: React.FC = () => {
           {status === 'verifying' && (
             <>
               <div className="w-10 h-10 border-4 border-green-500/30 border-t-green-400 rounded-full animate-spin mx-auto mb-4" />
-              <h1 className="text-xl font-semibold text-white mb-2">Verifying Email</h1>
+              <h1 className="text-base font-semibold text-white mb-1.5">Verifying Email</h1>
               <p className="text-gray-400 text-sm">{message}</p>
             </>
           )}
@@ -58,7 +58,7 @@ export const VerifyEmailPage: React.FC = () => {
           {status === 'success' && (
             <>
               <CheckCircleIcon className="w-12 h-12 text-green-400 mx-auto mb-4" />
-              <h1 className="text-xl font-semibold text-white mb-2">Email Verified</h1>
+              <h1 className="text-base font-semibold text-white mb-1.5">Email Verified</h1>
               <p className="text-gray-400 text-sm">{message}</p>
             </>
           )}
@@ -66,7 +66,7 @@ export const VerifyEmailPage: React.FC = () => {
           {status === 'error' && (
             <>
               <ExclamationCircleIcon className="w-12 h-12 text-red-400 mx-auto mb-4" />
-              <h1 className="text-xl font-semibold text-white mb-2">Verification Failed</h1>
+              <h1 className="text-base font-semibold text-white mb-1.5">Verification Failed</h1>
               <p className="text-gray-400 text-sm mb-6">{message}</p>
               <Link
                 to="/login"
