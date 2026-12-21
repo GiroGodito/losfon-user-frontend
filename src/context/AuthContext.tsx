@@ -324,6 +324,7 @@ interface AuthContextType {
   error: string | null;
   login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
+  verifyEmail: (token: string) => Promise<void>;
   logout: () => Promise<void>;
   loadProfile: () => Promise<void>;
   clearError: () => void;
@@ -426,6 +427,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         if (error?.type === 'NetworkError' || error?.status === 0) {
           errorMsg = '🔌 Cannot connect to server. Please check if backend is running.';
           console.log('🌐 Network error detected:', errorMsg);
+        } else if (error?.status === 403) {
+          errorMsg = error?.message || 'Please verify your email address before logging in.';
         } else if (error?.status === 400 && error?.message?.includes('validation')) {
           errorMsg = 'Invalid email or password. Please try again.';
         } else if (error?.type === 'Unauthorized' || error?.status === 401) {
@@ -474,11 +477,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         console.log('📥 Registration response received:', response);
 
         if (response && response.success === true) {
-          console.log('✅ Registration successful for:', response.user?.email);
-          setUser(response.user);
-          setIsAuthenticated(true);
+          console.log('✅ Registration successful (pending verification) for:', response.user?.email);
           registerLimiter.resetRateLimit();
-          showToast(`Welcome, ${response.user?.fullName || 'User'}! 🎉`, 'success');
+          showToast('Account created! Please check your email to verify your account.', 'success');
           return;
         }
 
@@ -521,6 +522,32 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
     },
     [registerLimiter, showToast]
+  );
+
+  const verifyEmail = useCallback(
+    async (token: string) => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const response = await userAuthApi.verifyEmail({ token });
+        if (response && response.success === true) {
+          setUser(response.user);
+          setIsAuthenticated(true);
+          showToast(`Email verified! Welcome, ${response.user?.fullName || 'User'}!`, 'success');
+          return;
+        }
+        const errorMsg = response?.message || 'Verification failed.';
+        setError(errorMsg);
+        throw new Error(errorMsg);
+      } catch (error: any) {
+        const errorMsg = error?.message || 'Invalid or expired verification link.';
+        setError(errorMsg);
+        throw new Error(errorMsg);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [showToast]
   );
 
   const logout = useCallback(async () => {
@@ -573,6 +600,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     error,
     login,
     register,
+    verifyEmail,
     logout,
     loadProfile,
     clearError,
