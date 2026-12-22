@@ -800,7 +800,7 @@ export const RegisterForm = () => {
               disabled={isSubmitDisabled}
               className="py-3.5 text-sm font-semibold rounded-xl"
             >
-              {isRateLimited ? `Wait ${rateLimitCountdown}s` : 'Create Account'}
+              Create Account
             </Button>
 
             <div className="relative pt-1">

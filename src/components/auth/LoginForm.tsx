@@ -228,7 +228,7 @@ export const LoginForm = () => {
               disabled={isRateLimited}
               className="py-3.5 text-sm font-semibold rounded-xl"
             >
-              {isRateLimited ? `Wait ${rateLimitCountdown}s` : 'Sign In'}
+              Sign In
             </Button>
 
             {/* ✅ Professional footer with divider */}

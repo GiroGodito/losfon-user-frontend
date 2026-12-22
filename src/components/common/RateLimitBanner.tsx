@@ -19,26 +19,30 @@ export const RateLimitBanner: React.FC<RateLimitBannerProps> = ({
   const resourceMessage = resourceType ? ` for ${resourceType}` : '';
 
   const formatCountdown = (totalSeconds: number) => {
-    if (totalSeconds >= 60) {
-      const minutes = Math.floor(totalSeconds / 60);
-      const seconds = totalSeconds % 60;
-      return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    if (minutes > 0 && seconds > 0) {
+      return `${minutes} minute${minutes === 1 ? '' : 's'} and ${seconds} second${seconds === 1 ? '' : 's'}`;
     }
-    return `${totalSeconds} second${totalSeconds === 1 ? '' : 's'}`;
+    if (minutes > 0) {
+      return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+    }
+    return `${seconds} second${seconds === 1 ? '' : 's'}`;
   };
 
   return (
-    <div className={`bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 ${className}`}>
-      <div className="flex items-start gap-3">
-        <ExclamationTriangleIcon className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
-        <div className="text-left">
+    <div className={`bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 text-center ${className}`}>
+      <div className="flex flex-col items-center justify-center gap-1.5">
+        <div className="flex items-center justify-center gap-2">
+          <ExclamationTriangleIcon className="w-5 h-5 text-yellow-400 flex-shrink-0" />
           <p className="text-yellow-400 text-sm font-medium">
             Too many requests{resourceMessage}
           </p>
-          <p className="text-gray-400 text-xs mt-0.5">
-            Please wait <span className="font-bold text-white tabular-nums">{formatCountdown(countdown)}</span> before trying again.
-          </p>
         </div>
+        <p className="text-gray-400 text-xs">
+          Please wait <span className="font-bold text-white tabular-nums">{formatCountdown(countdown)}</span> before trying again.
+        </p>
       </div>
     </div>
   );

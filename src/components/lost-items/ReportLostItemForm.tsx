@@ -64,7 +64,6 @@ export const ReportLostItemForm: React.FC<ReportLostItemFormProps> = ({
   };
 
   const getButtonText = () => {
-    if (isRateLimited) return `Wait ${rateLimitCountdown}s`;
     if (isUploading) return 'Uploading Image...';
     return 'Report Lost Item';
   };
