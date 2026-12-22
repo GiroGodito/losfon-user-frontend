@@ -328,8 +328,10 @@ interface AuthContextType {
   logout: () => Promise<void>;
   loadProfile: () => Promise<void>;
   clearError: () => void;
-  isRateLimited: boolean;
-  rateLimitCountdown: number;
+  isLoginRateLimited: boolean;
+  loginRateLimitCountdown: number;
+  isRegisterRateLimited: boolean;
+  registerRateLimitCountdown: number;
   resetRateLimit: () => void;
 }
 
@@ -610,9 +612,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     //     implicitly via whichever flow is active. If your RegisterForm uses the
     //     context's isRateLimited/countdown, the registration cooldown will be shown
     //     correctly after a refresh because registerLimiter rehydrates from storage.)
-    isRateLimited: loginLimiter.isRateLimited || registerLimiter.isRateLimited,
-    rateLimitCountdown:
-      registerLimiter.isRateLimited ? registerLimiter.countdown : loginLimiter.countdown,
+    isLoginRateLimited: loginLimiter.isRateLimited,
+    loginRateLimitCountdown: loginLimiter.countdown,
+    isRegisterRateLimited: registerLimiter.isRateLimited,
+    registerRateLimitCountdown: registerLimiter.countdown,
     resetRateLimit: () => {
       loginLimiter.resetRateLimit();
       registerLimiter.resetRateLimit();

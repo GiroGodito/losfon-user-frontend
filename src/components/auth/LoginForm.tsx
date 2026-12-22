@@ -17,7 +17,12 @@ export const LoginForm = () => {
   const [needsVerification, setNeedsVerification] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
   const [isResending, setIsResending] = useState(false);
-  const { login, isRateLimited, rateLimitCountdown, resetRateLimit } = useAuth();
+  const {
+    login,
+    isLoginRateLimited: isRateLimited,
+    loginRateLimitCountdown: rateLimitCountdown,
+    resetRateLimit,
+  } = useAuth();
 
 
   const navigate = useNavigate();

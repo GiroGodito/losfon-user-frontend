@@ -117,7 +117,12 @@ export const RegisterForm = () => {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
-  const { register, isRateLimited, rateLimitCountdown, resetRateLimit } = useAuth();
+  const {
+    register,
+    isRegisterRateLimited: isRateLimited,
+    registerRateLimitCountdown: rateLimitCountdown,
+    resetRateLimit,
+  } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
