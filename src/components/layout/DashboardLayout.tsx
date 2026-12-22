@@ -131,36 +131,57 @@ export const DashboardLayout: React.FC = () => {
       <Modal
         isOpen={showLogoutModal}
         onClose={() => !isLoggingOut && setShowLogoutModal(false)}
-        title="Confirm Logout"
+        showCloseButton={false}
         size="sm"
         closeOnOverlayClick={!isLoggingOut}
-        className="!bg-gray-900 border border-gray-800 [&_h3]:text-white [&>div:first-child]:border-gray-800"
+        className="!bg-[#141824] !rounded-xl border border-slate-700/60 shadow-2xl"
       >
-        <p className="text-gray-300 text-sm mb-6">
-          Are you sure you want to log out?
-        </p>
-        
-        <div className="grid grid-cols-2 gap-4 mt-2">
-          <Button
-            type="button"
-            variant="glass-grey"
-            onClick={() => setShowLogoutModal(false)}
-            disabled={isLoggingOut}
-            className="w-full justify-center"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="glass-red"
-            onClick={handleConfirmLogout}
-            isLoading={isLoggingOut}
-            className="w-full justify-center"
-          >
-            Confirm Logout
-          </Button>
-        </div>
+        <div className="py-3 text-center">
+          {/* Warning Icon Badge */}
+          <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-red-500/20 bg-red-500/10">
+            <svg
+              className="h-5 w-5 text-red-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+          </div>
 
+          <h3 className="text-lg font-semibold text-white">
+            Confirm Logout
+          </h3>
+          <p className="mt-1.5 text-sm text-slate-400">
+            Are you sure you want to log out?
+          </p>
+
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <Button
+              type="button"
+              variant="glass-grey"
+              onClick={() => setShowLogoutModal(false)}
+              disabled={isLoggingOut}
+              className="justify-center px-5"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="glass-red"
+              onClick={handleConfirmLogout}
+              isLoading={isLoggingOut}
+              className="justify-center px-5"
+            >
+              Confirm Logout
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );
